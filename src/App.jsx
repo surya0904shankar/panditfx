@@ -720,6 +720,7 @@ const FullScreenOverlay = styled.div`
   padding: 40px;
 `;
 
+// Full Screen Image Styles 
 const FullScreenImage = styled.img`
   max-width: 90%;
   max-height: 90%;
