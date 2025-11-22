@@ -122,7 +122,7 @@ const Label = styled.label`
 
 const StatusToggle = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 12px;
   margin-bottom: 20px;
 `;
@@ -134,7 +134,9 @@ const StatusButton = styled.button`
   background: ${props => props.active ? 
     (props.variant === 'win' ? 
       'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 
-      'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)') : 
+      props.variant === 'loss' ?
+      'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' :
+      'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)') : 
     'rgba(255, 255, 255, 0.05)'};
   color: ${props => props.active ? 'white' : '#94a3b8'};
   font-weight: 600;
@@ -377,9 +379,12 @@ const PostCard = styled.div`
     left: 0;
     width: 4px;
     height: 100%;
-    background: ${props => props.status === 'win' 
-      ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
-      : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'};
+    background: ${props => 
+      props.status === 'win' 
+        ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
+        : props.status === 'loss'
+        ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+        : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)'};
   }
 
   &:hover {
@@ -404,24 +409,40 @@ const StatusIndicator = styled.div`
   align-items: center;
   gap: 10px;
   padding: 8px 16px;
-  background: ${props => props.status === 'win' 
-    ? 'rgba(16, 185, 129, 0.1)' 
-    : 'rgba(239, 68, 68, 0.1)'};
-  border: 1px solid ${props => props.status === 'win' 
-    ? 'rgba(16, 185, 129, 0.3)' 
-    : 'rgba(239, 68, 68, 0.3)'};
+  background: ${props => 
+    props.status === 'win' 
+      ? 'rgba(16, 185, 129, 0.1)' 
+      : props.status === 'loss'
+      ? 'rgba(239, 68, 68, 0.1)'
+      : 'rgba(99, 102, 241, 0.1)'};
+  border: 1px solid ${props => 
+    props.status === 'win' 
+      ? 'rgba(16, 185, 129, 0.3)' 
+      : props.status === 'loss'
+      ? 'rgba(239, 68, 68, 0.3)'
+      : 'rgba(99, 102, 241, 0.3)'};
   border-radius: 12px;
   
   .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: ${props => props.status === 'win' ? '#10b981' : '#ef4444'};
+    background: ${props => 
+      props.status === 'win' 
+        ? '#10b981' 
+        : props.status === 'loss'
+        ? '#ef4444'
+        : '#6366f1'};
     animation: pulse 2s infinite;
   }
   
   .status-text {
-    color: ${props => props.status === 'win' ? '#10b981' : '#ef4444'};
+    color: ${props => 
+      props.status === 'win' 
+        ? '#10b981' 
+        : props.status === 'loss'
+        ? '#ef4444'
+        : '#6366f1'};
     font-weight: 600;
     font-size: 0.9rem;
     text-transform: uppercase;
@@ -580,7 +601,12 @@ const TooltipContainer = styled.div.attrs(props => ({
 
 const Tooltip = styled.div`
   background: rgba(26, 26, 46, 0.95);
-  border: 1px solid ${props => props.status === 'win' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'};
+  border: 1px solid ${props => 
+    props.status === 'win' 
+      ? 'rgba(16, 185, 129, 0.3)' 
+      : props.status === 'loss'
+      ? 'rgba(239, 68, 68, 0.3)'
+      : 'rgba(99, 102, 241, 0.3)'};
   border-radius: 20px;
   padding: 24px;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
@@ -597,7 +623,12 @@ const Tooltip = styled.div`
     left: 50%;
     transform: translateX(-50%);
     border: 12px solid transparent;
-    border-top-color: ${props => props.status === 'win' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'};
+    border-top-color: ${props => 
+      props.status === 'win' 
+        ? 'rgba(16, 185, 129, 0.3)' 
+        : props.status === 'loss'
+        ? 'rgba(239, 68, 68, 0.3)'
+        : 'rgba(99, 102, 241, 0.3)'};
   }
 `;
 
@@ -803,7 +834,7 @@ function App() {
   const [showDialog, setShowDialog] = useState(false);
   const [fullScreenImage, setFullScreenImage] = useState(null);
   const [formData, setFormData] = useState({
-    status: 'win',
+    status: 'none',
     image: '',
     notes: ''
   });
@@ -859,7 +890,7 @@ function App() {
 
   const openDialog = () => {
     setFormData({
-      status: 'win',
+      status: 'none',
       image: '',
       notes: ''
     });
@@ -879,11 +910,20 @@ function App() {
     e.preventDefault();
     
     const today = new Date().toISOString().split('T')[0];
-    const todayTrades = trades.filter(trade => trade.date === today);
+    
+    if (formData.status !== 'none') {
+    const todayTrades = trades.filter(trade => trade.date === today && trade.status !== 'none');
     if (todayTrades.length >= 10) {
       alert('Daily limit of 10 trades reached!');
       return;
     }
+  }
+
+  // ADD THIS VALIDATION - If "No Trade" with no image and no notes, warn user
+  if (formData.status === 'none' && !selectedFile && !formData.notes.trim()) {
+    alert('Please add an image or notes for "No Trade" entries.');
+    return;
+  }
 
     const tradeId = Math.random().toString(36).substr(2, 9);
     
@@ -1010,9 +1050,20 @@ function App() {
 
   const getTradesForDate = (date) => {
     return trades
-      .filter(trade => trade.date === date)
+      .filter(trade => trade.date === date && trade.status !== 'none') // Filter out 'none' status
       .sort((a, b) => b.createdAt - a.createdAt); // Newest first
   };
+
+  // NEW: Filter trades for journal view - only show trades that have content
+  const getJournalTradesForDate = (date) => {
+  return trades
+    .filter(trade => trade.date === date)
+    .filter(trade => {
+      // Only show trades that have image or notes (applies to ALL statuses)
+      return trade.imageId || trade.notes;
+    })
+    .sort((a, b) => b.createdAt - a.createdAt); // Newest first
+};
 
   const formatDateHeader = (date) => {
     const today = new Date().toISOString().split('T')[0];
@@ -1030,9 +1081,12 @@ function App() {
   };
 
   const recentDates = getRecentDates();
-  const tradesByDate = recentDates.map(date => ({
+  
+  
+
+  const journalTradesByDate = recentDates.map(date => ({
     date,
-    trades: getTradesForDate(date)
+    trades: getJournalTradesForDate(date)
   })).filter(day => day.trades.length > 0);
 
   return (
@@ -1115,7 +1169,7 @@ function App() {
           </Table>
         ) : (
           <PostsContainer>
-            {tradesByDate.map((day) => (
+            {journalTradesByDate.map((day) => (
               <div key={day.date}>
                 <h3 style={{ 
                   color: '#e2e8f0', 
@@ -1134,7 +1188,11 @@ function App() {
                       <StatusIndicator status={trade.status}>
                         <div className="status-dot" />
                         <span className="status-text">
-                          {trade.status === 'win' ? 'Profitable Trade' : 'Learning Experience'}
+                          {trade.status === 'win' 
+                            ? 'Profitable Trade' 
+                            : trade.status === 'loss'
+                            ? 'Learning Experience'
+                            : 'No Trade'}
                         </span>
                       </StatusIndicator>
                       <PostDeleteButton onClick={() => deleteTrade(trade.id)}>
@@ -1182,7 +1240,7 @@ function App() {
                 ))}
               </div>
             ))}
-            {tradesByDate.length === 0 && (
+            {journalTradesByDate.length === 0 && (
               <div style={{ 
                 textAlign: 'center', 
                 padding: '80px 20px', 
@@ -1224,6 +1282,15 @@ function App() {
                   >
                     <TrendingDown size={18} />
                     Loss
+                  </StatusButton>
+                  <StatusButton
+                    type="button"
+                    variant="none"
+                    active={formData.status === 'none'}
+                    onClick={() => handleInputChange('status', 'none')}
+                  >
+                    <Calendar size={18} />
+                    No Trade
                   </StatusButton>
                 </StatusToggle>
 
