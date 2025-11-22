@@ -14,48 +14,66 @@ const Container = styled.div`
   margin: 0 auto;
 `;
 
-const Header = styled.div`
-  text-align: center;
+// New Header Row Component
+const HeaderRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 40px;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
 `;
 
 const Title = styled.h1`
-  font-size: 3rem;
+  font-size: 2.5rem;
   font-weight: 800;
   background: linear-gradient(135deg, #00d4ff 0%, #0099ff 50%, #0066ff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin: 0 0 10px 0;
+  margin: 0;
   letter-spacing: -0.5px;
+  white-space: nowrap;
+
+  @media (max-width: 768px) {
+    font-size: 2rem;
+    text-align: center;
+  }
 `;
 
-const Subtitle = styled.p`
-  color: #94a3b8;
-  font-size: 1.2rem;
-  margin: 0;
-  font-weight: 500;
+const ControlsContainer = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  @media (max-width: 768px) {
+    justify-content: center;
+    gap: 15px;
+  }
 `;
 
 const ViewToggle = styled.div`
   display: flex;
-  justify-content: center;
-  margin-bottom: 40px;
   background: rgba(255, 255, 255, 0.05);
   padding: 6px;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(20px);
-  max-width: 320px;
-  margin-left: auto;
-  margin-right: auto;
+  width: auto;
 `;
 
 const ToggleButton = styled.button`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 24px;
+  padding: 12px 20px;
   border: none;
   border-radius: 12px;
   background: ${props => props.active ? 'linear-gradient(135deg, #0066ff 0%, #0099ff 100%)' : 'transparent'};
@@ -63,15 +81,45 @@ const ToggleButton = styled.button`
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
-  flex: 1;
-  justify-content: center;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
 
   &:hover {
     background: ${props => props.active ? 'linear-gradient(135deg, #0055ee 0%, #0088ee 100%)' : 'rgba(255, 255, 255, 0.05)'};
     transform: translateY(-1px);
   }
 `;
+
+// Updated Add Journal Button for header row
+const AddJournalButton = styled.button`
+  padding: 14px 24px;
+  border: none;
+  border-radius: 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all 0.3s ease;
+  background: linear-gradient(135deg, #0066ff 0%, #0099ff 100%);
+  color: white;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+  
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 35px rgba(0, 102, 255, 0.3);
+  }
+
+  @media (max-width: 768px) {
+    padding: 12px 20px;
+    font-size: 0.95rem;
+  }
+`;
+
+// ... (keep all other styled components exactly the same as in your original code)
 
 // Add Journal Dialog
 const DialogOverlay = styled.div`
@@ -272,6 +320,8 @@ const Button = styled.button`
     }
   }
 `;
+
+// ... (keep all the rest of your existing styled components exactly as they were)
 
 // Table View Styles
 const Table = styled.div`
@@ -680,30 +730,6 @@ const DeleteButton = styled.button`
   }
 `;
 
-const AddJournalButton = styled.button`
-  width: 100%;
-  padding: 20px;
-  border: none;
-  border-radius: 16px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  transition: all 0.3s ease;
-  background: linear-gradient(135deg, #0066ff 0%, #0099ff 100%);
-  color: white;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-  margin-bottom: 40px;
-  
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 35px rgba(0, 102, 255, 0.3);
-  }
-`;
-
 // Full Screen Image Modal
 const FullScreenOverlay = styled.div`
   position: fixed;
@@ -753,7 +779,7 @@ const CloseButton = styled.button`
   }
 `;
 
-// IndexedDB utility functions
+// IndexedDB utility functions (keep the same)
 const openDB = () => {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('TradingJournalDB', 1);
@@ -1093,33 +1119,38 @@ function App() {
   return (
     <AppContainer>
       <Container>
-        <Header>
-          <Title>TradeFlow</Title>
-          <Subtitle>Simple Trading Journal</Subtitle>
-        </Header>
+        {/* UPDATED HEADER ROW */}
+        <HeaderRow>
+          <Title>
+            Trading Journal
+          </Title>
+          
+          <ControlsContainer>
+            <ViewToggle>
+              <ToggleButton 
+                active={viewMode === 'table'} 
+                onClick={() => setViewMode('table')}
+              >
+                <Grid size={20} />
+                Dashboard
+              </ToggleButton>
+              <ToggleButton 
+                active={viewMode === 'post'} 
+                onClick={() => setViewMode('post')}
+              >
+                <List size={20} />
+                Journal
+              </ToggleButton>
+            </ViewToggle>
+            
+            <AddJournalButton onClick={openDialog}>
+              <Plus size={22} />
+              Add Journal Entry
+            </AddJournalButton>
+          </ControlsContainer>
+        </HeaderRow>
 
-        <ViewToggle>
-          <ToggleButton 
-            active={viewMode === 'table'} 
-            onClick={() => setViewMode('table')}
-          >
-            <Grid size={20} />
-            Dashboard
-          </ToggleButton>
-          <ToggleButton 
-            active={viewMode === 'post'} 
-            onClick={() => setViewMode('post')}
-          >
-            <List size={20} />
-            Journal
-          </ToggleButton>
-        </ViewToggle>
-
-        <AddJournalButton onClick={openDialog}>
-          <Plus size={22} />
-          Add Journal Entry
-        </AddJournalButton>
-
+        {/* CONTENT AREA - REMOVED THE OLD AddJournalButton FROM HERE */}
         {viewMode === 'table' ? (
           <Table>
             {recentDates.map((date) => {
