@@ -14,7 +14,6 @@ const Container = styled.div`
   margin: 0 auto;
 `;
 
-// New Header Row Component
 const HeaderRow = styled.div`
   display: flex;
   align-items: center;
@@ -90,7 +89,6 @@ const ToggleButton = styled.button`
   }
 `;
 
-// Updated Add Journal Button for header row
 const AddJournalButton = styled.button`
   padding: 14px 24px;
   border: none;
@@ -119,9 +117,6 @@ const AddJournalButton = styled.button`
   }
 `;
 
-// ... (keep all other styled components exactly the same as in your original code)
-
-// Add Journal Dialog
 const DialogOverlay = styled.div`
   position: fixed;
   top: 0;
@@ -321,9 +316,6 @@ const Button = styled.button`
   }
 `;
 
-// ... (keep all the rest of your existing styled components exactly as they were)
-
-// Table View Styles
 const Table = styled.div`
   background: rgba(255, 255, 255, 0.05);
   border-radius: 24px;
@@ -386,6 +378,8 @@ const Bubble = styled.div`
   cursor: pointer;
   transition: all 0.3s ease;
   border: 2px solid transparent;
+  position: relative;
+  overflow: hidden;
   
   background: ${props => {
     switch (props.status) {
@@ -398,13 +392,30 @@ const Bubble = styled.div`
   color: ${props => props.status ? 'white' : '#64748b'};
   box-shadow: ${props => props.status ? '0 4px 15px rgba(0, 0, 0, 0.2)' : 'none'};
   
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+  }
+  
   &:hover {
-    transform: scale(1.15);
-    border-color: ${props => props.status ? 'rgba(255, 255, 255, 0.3)' : 'rgba(255, 255, 255, 0.1)'};
+    transform: scale(1.2);
+    border-color: ${props => props.status ? 'rgba(255, 255, 255, 0.4)' : 'rgba(255, 255, 255, 0.2)'};
+    box-shadow: ${props => props.status ? 
+      '0 8px 25px rgba(0, 0, 0, 0.3)' : 
+      '0 4px 15px rgba(255, 255, 255, 0.1)'};
+    
+    &::before {
+      left: 100%;
+    }
   }
 `;
 
-// Post View Styles
 const PostsContainer = styled.div`
   display: grid;
   grid-template-columns: 1fr;
@@ -444,7 +455,6 @@ const PostCard = styled.div`
   }
 `;
 
-// Updated Post Header with status indicator
 const PostHeader = styled.div`
   display: flex;
   justify-content: space-between;
@@ -505,14 +515,12 @@ const StatusIndicator = styled.div`
   }
 `;
 
-// Main content container
 const PostContent = styled.div`
   display: flex;
   flex-direction: column;
   gap: 20px;
 `;
 
-// Improved image section with overlay - FIXED CLICK
 const ImageSection = styled.div`
   position: relative;
   border-radius: 16px;
@@ -572,7 +580,6 @@ const ImageOverlay = styled.div`
   }
 `;
 
-// Improved notes section
 const NotesSection = styled.div`
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -603,7 +610,6 @@ const NotesContent = styled.div`
   background: rgba(255, 255, 255, 0.02);
 `;
 
-// Updated PostImage with better styling
 const PostImage = styled.img`
   width: 100%;
   height: auto;
@@ -613,7 +619,6 @@ const PostImage = styled.img`
   pointer-events: none;
 `;
 
-// Updated delete button
 const PostDeleteButton = styled.button`
   background: rgba(239, 68, 68, 0.1);
   color: #ef4444;
@@ -635,7 +640,7 @@ const PostDeleteButton = styled.button`
   }
 `;
 
-// Tooltip Components
+// Updated Tooltip Container for bottom positioning
 const TooltipContainer = styled.div.attrs(props => ({
   style: {
     left: `${props.x}px`,
@@ -645,84 +650,185 @@ const TooltipContainer = styled.div.attrs(props => ({
   position: fixed;
   z-index: 1000;
   pointer-events: ${props => props.visible ? 'auto' : 'none'};
-  transform: translate(-50%, -100%);
-  margin-top: -10px;
+  transform: translate(-50%, 0);
+  margin-top: 15px;
+  transition: all 0.2s ease;
+  filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.4));
 `;
 
+// Updated Tooltip for bottom positioning with arrow at top
 const Tooltip = styled.div`
-  background: rgba(26, 26, 46, 0.95);
+  background: rgba(26, 26, 46, 0.98);
+  border: 1px solid ${props => 
+    props.status === 'win' 
+      ? 'rgba(16, 185, 129, 0.4)' 
+      : props.status === 'loss'
+      ? 'rgba(239, 68, 68, 0.4)'
+      : 'rgba(99, 102, 241, 0.4)'};
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(30px);
+  width: 380px;
+  min-height: 200px;
+  opacity: ${props => props.visible ? 1 : 0};
+  transform: ${props => props.visible ? 'scale(1) translateY(0)' : 'scale(0.9) translateY(-10px)'};
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: ${props => 
+      props.status === 'win' 
+        ? 'linear-gradient(90deg, #10b981, #059669)' 
+        : props.status === 'loss'
+        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+        : 'linear-gradient(90deg, #6366f1, #4f46e5)'};
+  }
+  
+  // Arrow at the top pointing upward
+  &::after {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 12px solid transparent;
+    border-bottom-color: ${props => 
+      props.status === 'win' 
+        ? 'rgba(16, 185, 129, 0.4)' 
+        : props.status === 'loss'
+        ? 'rgba(239, 68, 68, 0.4)'
+        : 'rgba(99, 102, 241, 0.4)'};
+    filter: drop-shadow(0 -5px 15px rgba(0, 0, 0, 0.3));
+  }
+`;
+
+const TooltipImageContainer = styled.div`
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  &:hover {
+    transform: scale(1.02);
+    
+    .tooltip-image-overlay {
+      opacity: 1;
+    }
+    
+    .tooltip-image-hint {
+      transform: translateY(0);
+    }
+  }
+`;
+
+const TooltipImage = styled.img`
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+  object-fit: cover;
+  display: block;
+`;
+
+const TooltipImageOverlay = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.8) 0%,
+    transparent 30%,
+    transparent 70%,
+    rgba(0, 0, 0, 0.8) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.3s ease;
+  pointer-events: none;
+`;
+
+const TooltipImageHint = styled.div`
+  background: rgba(255, 255, 255, 0.95);
+  color: #1a1a2e;
+  padding: 8px 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  backdrop-filter: blur(10px);
+  transform: translateY(-10px);
+  transition: all 0.3s ease;
+  pointer-events: none;
+`;
+
+const TradeNotes = styled.div`
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin-top: 12px;
+`;
+
+const NotesIcon = styled.div`
+  background: ${props => 
+    props.status === 'win' 
+      ? 'rgba(16, 185, 129, 0.1)' 
+      : props.status === 'loss'
+      ? 'rgba(239, 68, 68, 0.1)'
+      : 'rgba(99, 102, 241, 0.1)'};
   border: 1px solid ${props => 
     props.status === 'win' 
       ? 'rgba(16, 185, 129, 0.3)' 
       : props.status === 'loss'
       ? 'rgba(239, 68, 68, 0.3)'
       : 'rgba(99, 102, 241, 0.3)'};
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(20px);
-  width: 400px;
-  min-height: 220px;
-  opacity: ${props => props.visible ? 1 : 0};
-  transition: all 0.3s ease;
-  
-  &::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border: 12px solid transparent;
-    border-top-color: ${props => 
-      props.status === 'win' 
-        ? 'rgba(16, 185, 129, 0.3)' 
-        : props.status === 'loss'
-        ? 'rgba(239, 68, 68, 0.3)'
-        : 'rgba(99, 102, 241, 0.3)'};
-  }
-`;
-
-// Tooltip Image with click functionality
-const TooltipImage = styled.img`
-  width: 100%;
-  height: auto;
-  max-height: 300px;
-  border-radius: 12px;
-  margin-bottom: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-  transition: all 0.3s ease;
-
-  &:hover {
-    transform: scale(1.02);
-  }
-`;
-
-const TradeNotes = styled.div`
-  color: #e2e8f0;
-  font-size: 0.95rem;
-  line-height: 1.5;
+  border-radius: 8px;
+  padding: 6px;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 0;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 `;
 
-const DeleteButton = styled.button`
+const TooltipDeleteButton = styled.button`
   position: absolute;
   top: 15px;
   right: 15px;
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   color: white;
   border: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   
   &:hover {
     transform: scale(1.1);
@@ -730,7 +836,54 @@ const DeleteButton = styled.button`
   }
 `;
 
-// Full Screen Image Modal
+const TooltipStatusBadge = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: ${props => 
+    props.status === 'win' 
+      ? 'rgba(16, 185, 129, 0.1)' 
+      : props.status === 'loss'
+      ? 'rgba(239, 68, 68, 0.1)'
+      : 'rgba(99, 102, 241, 0.1)'};
+  border: 1px solid ${props => 
+    props.status === 'win' 
+      ? 'rgba(16, 185, 129, 0.3)' 
+      : props.status === 'loss'
+      ? 'rgba(239, 68, 68, 0.3)'
+      : 'rgba(99, 102, 241, 0.3)'};
+  border-radius: 10px;
+  color: ${props => 
+    props.status === 'win' 
+      ? '#10b981' 
+      : props.status === 'loss'
+      ? '#ef4444'
+      : '#6366f1'};
+  font-weight: 600;
+  font-size: 0.8rem;
+  margin-bottom: 12px;
+  width: fit-content;
+`;
+
+const StatusDot = styled.div`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${props => 
+    props.status === 'win' 
+      ? '#10b981' 
+      : props.status === 'loss'
+      ? '#ef4444'
+      : '#6366f1'};
+  animation: pulse 2s infinite;
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+`;
+
 const FullScreenOverlay = styled.div`
   position: fixed;
   top: 0;
@@ -746,7 +899,6 @@ const FullScreenOverlay = styled.div`
   padding: 40px;
 `;
 
-// Full Screen Image Styles 
 const FullScreenImage = styled.img`
   max-width: 90%;
   max-height: 90%;
@@ -779,7 +931,6 @@ const CloseButton = styled.button`
   }
 `;
 
-// IndexedDB utility functions (keep the same)
 const openDB = () => {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('TradingJournalDB', 1);
@@ -840,7 +991,6 @@ const deleteImageFromDB = async (id) => {
 
 function App() {
   const [trades, setTrades] = useState(() => {
-    // Load from localStorage on initial render
     if (typeof window !== 'undefined') {
       try {
         const savedTrades = localStorage.getItem('tradingJournal');
@@ -871,7 +1021,6 @@ function App() {
   const hoverTimeoutRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  // Load images from IndexedDB when component mounts
   useEffect(() => {
     const loadImages = async () => {
       const urls = {};
@@ -894,7 +1043,6 @@ function App() {
     loadImages();
   }, [trades]);
 
-  // Save to localStorage whenever trades change
   useEffect(() => {
     try {
       localStorage.setItem('tradingJournal', JSON.stringify(trades));
@@ -904,7 +1052,6 @@ function App() {
     }
   }, [trades]);
 
-  // Clean up object URLs when component unmounts
   useEffect(() => {
     return () => {
       Object.values(imageUrls).forEach(url => {
@@ -927,7 +1074,6 @@ function App() {
 
   const closeDialog = () => {
     setShowDialog(false);
-    // Clean up preview URL if any
     if (formData.image && formData.image.startsWith('blob:')) {
       URL.revokeObjectURL(formData.image);
     }
@@ -939,22 +1085,20 @@ function App() {
     const today = new Date().toISOString().split('T')[0];
     
     if (formData.status !== 'none') {
-    const todayTrades = trades.filter(trade => trade.date === today && trade.status !== 'none');
-    if (todayTrades.length >= 10) {
-      alert('Daily limit of 10 trades reached!');
+      const todayTrades = trades.filter(trade => trade.date === today && trade.status !== 'none');
+      if (todayTrades.length >= 10) {
+        alert('Daily limit of 10 trades reached!');
+        return;
+      }
+    }
+
+    if (formData.status === 'none' && !selectedFile && !formData.notes.trim()) {
+      alert('Please add an image or notes for "No Trade" entries.');
       return;
     }
-  }
-
-  // ADD THIS VALIDATION - If "No Trade" with no image and no notes, warn user
-  if (formData.status === 'none' && !selectedFile && !formData.notes.trim()) {
-    alert('Please add an image or notes for "No Trade" entries.');
-    return;
-  }
 
     const tradeId = Math.random().toString(36).substr(2, 9);
     
-    // Save image to IndexedDB if one was selected
     let imageId = null;
     if (selectedFile) {
       imageId = `img_${tradeId}`;
@@ -974,12 +1118,11 @@ function App() {
       imageId: imageId,
       notes: formData.notes,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      createdAt: Date.now() // Add timestamp for sorting
+      createdAt: Date.now()
     };
     
     setTrades(prevTrades => [...prevTrades, newTrade]);
     
-    // Create URL for the new image
     if (selectedFile) {
       const url = URL.createObjectURL(selectedFile);
       setImageUrls(prev => ({ ...prev, [imageId]: url }));
@@ -999,7 +1142,6 @@ function App() {
     const file = event.target.files[0];
     if (file) {
       setSelectedFile(file);
-      // Create preview URL
       const objectURL = URL.createObjectURL(file);
       handleInputChange('image', objectURL);
     }
@@ -1008,11 +1150,9 @@ function App() {
   const deleteTrade = async (tradeId) => {
     const tradeToDelete = trades.find(trade => trade.id === tradeId);
     
-    // Delete image from IndexedDB if it exists
     if (tradeToDelete && tradeToDelete.imageId) {
       try {
         await deleteImageFromDB(tradeToDelete.imageId);
-        // Clean up the URL
         if (imageUrls[tradeToDelete.imageId]) {
           URL.revokeObjectURL(imageUrls[tradeToDelete.imageId]);
         }
@@ -1036,17 +1176,35 @@ function App() {
     }
     
     const bubbleRect = event.currentTarget.getBoundingClientRect();
-    const x = bubbleRect.left + (bubbleRect.width / 2);
-    const y = bubbleRect.top;
+    let x = bubbleRect.left + (bubbleRect.width / 2);
+    const y = bubbleRect.bottom; // Position below the bubble
     
-    setTooltipPosition({ x, y });
+    const tooltipWidth = 380;
+    const margin = 20;
+    
+    // Prevent tooltip from going off-screen horizontally
+    if (x - tooltipWidth / 2 < margin) {
+      x = tooltipWidth / 2 + margin;
+    } else if (x + tooltipWidth / 2 > window.innerWidth - margin) {
+      x = window.innerWidth - tooltipWidth / 2 - margin;
+    }
+    
+    // Prevent tooltip from going off-screen vertically (bottom)
+    const tooltipHeight = 250; // Approximate height
+    if (y + tooltipHeight > window.innerHeight - margin) {
+      // If it would go off the bottom, position above instead
+      setTooltipPosition({ x, y: bubbleRect.top - 10 });
+    } else {
+      setTooltipPosition({ x, y });
+    }
+    
     setHoveredTrade(trade);
   };
 
   const handleBubbleLeave = () => {
     hoverTimeoutRef.current = setTimeout(() => {
       setHoveredTrade(null);
-    }, 200);
+    }, 150);
   };
 
   const handleTooltipEnter = () => {
@@ -1058,7 +1216,7 @@ function App() {
   const handleTooltipLeave = () => {
     hoverTimeoutRef.current = setTimeout(() => {
       setHoveredTrade(null);
-    }, 200);
+    }, 150);
   };
 
   const handleImageClick = (imageUrl) => {
@@ -1077,20 +1235,16 @@ function App() {
 
   const getTradesForDate = (date) => {
     return trades
-      .filter(trade => trade.date === date && trade.status !== 'none') // Filter out 'none' status
-      .sort((a, b) => b.createdAt - a.createdAt); // Newest first
+      .filter(trade => trade.date === date && trade.status !== 'none')
+      .sort((a, b) => b.createdAt - a.createdAt);
   };
 
-  // NEW: Filter trades for journal view - only show trades that have content
   const getJournalTradesForDate = (date) => {
-  return trades
-    .filter(trade => trade.date === date)
-    .filter(trade => {
-      // Only show trades that have image or notes (applies to ALL statuses)
-      return trade.imageId || trade.notes;
-    })
-    .sort((a, b) => b.createdAt - a.createdAt); // Newest first
-};
+    return trades
+      .filter(trade => trade.date === date)
+      .filter(trade => trade.imageId || trade.notes)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  };
 
   const formatDateHeader = (date) => {
     const today = new Date().toISOString().split('T')[0];
@@ -1108,9 +1262,6 @@ function App() {
   };
 
   const recentDates = getRecentDates();
-  
-  
-
   const journalTradesByDate = recentDates.map(date => ({
     date,
     trades: getJournalTradesForDate(date)
@@ -1119,7 +1270,6 @@ function App() {
   return (
     <AppContainer>
       <Container>
-        {/* UPDATED HEADER ROW */}
         <HeaderRow>
           <Title>
             Trading Journal
@@ -1150,7 +1300,6 @@ function App() {
           </ControlsContainer>
         </HeaderRow>
 
-        {/* CONTENT AREA - REMOVED THE OLD AddJournalButton FROM HERE */}
         {viewMode === 'table' ? (
           <Table>
             {recentDates.map((date) => {
@@ -1215,7 +1364,6 @@ function App() {
                 </h3>
                 {day.trades.map((trade) => (
                   <PostCard key={trade.id} status={trade.status}>
-                    {/* Header with status indicator and actions */}
                     <PostHeader>
                       <StatusIndicator status={trade.status}>
                         <div className="status-dot" />
@@ -1233,9 +1381,7 @@ function App() {
                       </PostDeleteButton>
                     </PostHeader>
 
-                    {/* Main Content Grid */}
                     <PostContent>
-                      {/* Image Section - FIXED CLICK */}
                       {trade.imageId && imageUrls[trade.imageId] && (
                         <ImageSection onClick={() => handleImageClick(imageUrls[trade.imageId])}>
                           <PostImage 
@@ -1255,7 +1401,6 @@ function App() {
                         </ImageSection>
                       )}
 
-                      {/* Notes Section - Only show if notes exist */}
                       {trade.notes && (
                         <NotesSection hasImage={!!trade.imageId}>
                           <NotesHeader>
@@ -1290,7 +1435,6 @@ function App() {
           </PostsContainer>
         )}
 
-        {/* Add Journal Dialog */}
         {showDialog && (
           <DialogOverlay onClick={closeDialog}>
             <Dialog onClick={(e) => e.stopPropagation()}>
@@ -1376,7 +1520,6 @@ function App() {
           </DialogOverlay>
         )}
 
-        {/* Global Tooltip for Table View */}
         {viewMode === 'table' && hoveredTrade && (
           <TooltipContainer 
             visible={!!hoveredTrade}
@@ -1392,46 +1535,69 @@ function App() {
             >
               {hoveredTrade && (
                 <>
-                  <DeleteButton onClick={() => deleteTrade(hoveredTrade.id)}>
-                    <Trash2 size={18} />
-                  </DeleteButton>
+                  <TooltipDeleteButton onClick={() => deleteTrade(hoveredTrade.id)}>
+                    <Trash2 size={16} />
+                  </TooltipDeleteButton>
+                  
+                  <TooltipStatusBadge status={hoveredTrade.status}>
+                    <StatusDot status={hoveredTrade.status} />
+                    {hoveredTrade.status === 'win' 
+                      ? 'Profitable Trade' 
+                      : hoveredTrade.status === 'loss'
+                      ? 'Learning Experience'
+                      : 'Market Analysis'}
+                    <span style={{ marginLeft: '4px', opacity: 0.7 }}>
+                      • {hoveredTrade.timestamp}
+                    </span>
+                  </TooltipStatusBadge>
                   
                   {hoveredTrade.imageId && imageUrls[hoveredTrade.imageId] && (
-                    <TooltipImage 
-                      src={imageUrls[hoveredTrade.imageId]} 
-                      alt="Trade chart" 
+                    <TooltipImageContainer 
                       onClick={() => handleImageClick(imageUrls[hoveredTrade.imageId])}
-                      onError={(e) => {
-                        console.error('Error loading image in tooltip:', hoveredTrade.imageId);
-                        e.target.style.display = 'none';
-                      }}
-                    />
+                    >
+                      <TooltipImage 
+                        src={imageUrls[hoveredTrade.imageId]} 
+                        alt="Trade chart" 
+                        onError={(e) => {
+                          console.error('Error loading image in tooltip:', hoveredTrade.imageId);
+                          e.target.style.display = 'none';
+                        }}
+                      />
+                      <TooltipImageOverlay className="tooltip-image-overlay">
+                        <TooltipImageHint className="tooltip-image-hint">
+                          <ZoomIn size={16} />
+                          Click to expand
+                        </TooltipImageHint>
+                      </TooltipImageOverlay>
+                    </TooltipImageContainer>
                   )}
                   
                   {hoveredTrade.notes && (
                     <TradeNotes>
-                      <FileText size={18} style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <NotesIcon status={hoveredTrade.status}>
+                        <FileText size={14} />
+                      </NotesIcon>
                       <span>{hoveredTrade.notes}</span>
                     </TradeNotes>
                   )}
                   
-                  <div style={{ 
-                    color: '#94a3b8', 
-                    fontSize: '0.85rem', 
-                    marginTop: '12px', 
-                    paddingTop: '12px', 
-                    borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-                    textAlign: 'center'
-                  }}>
-                    {hoveredTrade.status === 'win' ? '🎯' : '📉'} • {hoveredTrade.timestamp}
-                  </div>
+                  {!hoveredTrade.notes && !hoveredTrade.imageId && (
+                    <div style={{ 
+                      textAlign: 'center', 
+                      color: '#94a3b8', 
+                      padding: '40px 20px',
+                      fontStyle: 'italic',
+                      fontSize: '0.9rem'
+                    }}>
+                      No additional notes or images for this trade
+                    </div>
+                  )}
                 </>
               )}
             </Tooltip>
           </TooltipContainer>
         )}
 
-        {/* Full Screen Image Modal */}
         {fullScreenImage && (
           <FullScreenOverlay onClick={() => setFullScreenImage(null)}>
             <FullScreenImage 
