@@ -128,8 +128,8 @@ export default function Home() {
 
         if (formData.status !== 'none') {
             const todayTrades = trades.filter(trade => trade.date === today && trade.status !== 'none');
-            if (todayTrades.length >= 10) {
-                alert('Daily limit of 10 trades reached!');
+            if (todayTrades.length >= 8) {
+                alert('Daily limit of 8 trades reached!');
                 return;
             }
         }

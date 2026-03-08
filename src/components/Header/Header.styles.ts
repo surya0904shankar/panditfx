@@ -37,14 +37,13 @@ export const HeaderRow = styled.div`
   justify-content: space-between;
   margin-bottom: 50px;
   gap: 24px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   animation: ${fadeIn} 0.6s ease-out;
 
   @media (max-width: 768px) {
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 30px;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 0 4px;
   }
 `;
 
@@ -59,14 +58,14 @@ export const Title = styled.h1`
   letter-spacing: -0.03em;
   cursor: pointer;
   transition: opacity 0.2s ease;
+  white-space: nowrap;
   
   &:hover {
     opacity: 0.8;
   }
   
   @media (max-width: 768px) {
-    text-align: center;
-    font-size: 2rem;
+    font-size: 1.2rem;
   }
 `;
 
@@ -74,10 +73,10 @@ export const ControlsContainer = styled.div`
   display: flex;
   align-items: center;
   gap: 16px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 
   @media (max-width: 768px) {
-    justify-content: center;
+    gap: 6px;
   }
 `;
 
@@ -104,10 +103,21 @@ export const ToggleButton = styled.button<{ active?: boolean }>`
   cursor: pointer;
   transition: all 0.2s ease;
   font-size: 0.9rem;
+  white-space: nowrap;
   
   &:hover {
     color: ${theme.colors.text.primary};
     background: ${props => props.active ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)'};
+  }
+
+  @media (max-width: 768px) {
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    gap: 0;
+    
+    span {
+      display: none;
+    }
   }
 `;
 
@@ -126,6 +136,7 @@ export const AddJournalButton = styled.button`
   background: rgba(255, 255, 255, 0.1);
   color: white;
   backdrop-filter: blur(4px);
+  white-space: nowrap;
   
   &:hover {
     background: rgba(255, 255, 255, 0.2);
@@ -134,9 +145,15 @@ export const AddJournalButton = styled.button`
   }
 
   @media (max-width: 768px) {
-    width: 100%;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    
+    span {
+      display: none;
+    }
   }
 `;
+
 export const SettingsButton = styled.button`
   background: transparent;
   border: 1px solid ${theme.colors.border};
@@ -154,5 +171,9 @@ export const SettingsButton = styled.button`
     color: white;
     background: rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  @media (max-width: 768px) {
+    padding: 6px;
   }
 `;

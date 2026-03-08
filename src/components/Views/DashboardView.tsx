@@ -26,7 +26,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({ recentDates, getTradesFor
                 const isToday = date === new Date().toISOString().split('T')[0];
 
                 const dateTrades = getTradesForDate(date);
-                const emptySlots = 10 - dateTrades.length;
+                const emptySlots = 8 - dateTrades.length;
 
                 return (
                     <TableRow key={date}>
@@ -44,7 +44,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({ recentDates, getTradesFor
                                 </BubbleWrapper>
                             ))}
 
-                            {Array.from({ length: emptySlots }).map((_, index) => (
+                            {Array.from({ length: Math.max(0, emptySlots) }).map((_, index) => (
                                 <BubbleWrapper key={`empty-${index}`}>
                                     <Bubble status="none" />
                                 </BubbleWrapper>
@@ -52,7 +52,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({ recentDates, getTradesFor
                         </BubblesContainer>
 
                         <TradeCount>
-                            {dateTrades.length}/10
+                            {dateTrades.length}/8
                         </TradeCount>
                     </TableRow>
                 );
