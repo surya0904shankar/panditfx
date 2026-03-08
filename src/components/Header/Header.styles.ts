@@ -6,29 +6,29 @@ const fadeIn = keyframes`
 `;
 
 const theme = {
-    colors: {
-        background: '#000000',
-        surface: 'rgba(18, 18, 18, 0.6)',
-        surfaceHighlight: 'rgba(30, 30, 30, 0.6)',
-        primary: '#FFFFFF',
-        secondary: '#A1A1AA',
-        success: '#22C55E',
-        danger: '#EF4444',
-        text: {
-            primary: '#FFFFFF',
-            secondary: '#A1A1AA',
-            tertiary: '#52525B',
-        },
-        border: 'rgba(255, 255, 255, 0.08)',
-        borderHover: 'rgba(255, 255, 255, 0.15)',
+  colors: {
+    background: '#000000',
+    surface: 'rgba(18, 18, 18, 0.6)',
+    surfaceHighlight: 'rgba(30, 30, 30, 0.6)',
+    primary: '#FFFFFF',
+    secondary: '#A1A1AA',
+    success: '#22C55E',
+    danger: '#EF4444',
+    text: {
+      primary: '#FFFFFF',
+      secondary: '#A1A1AA',
+      tertiary: '#52525B',
     },
-    radius: {
-        sm: '4px',
-        md: '8px',
-        lg: '16px',
-        xl: '24px',
-    },
-    blur: 'backdrop-filter: blur(12px);',
+    border: 'rgba(255, 255, 255, 0.08)',
+    borderHover: 'rgba(255, 255, 255, 0.15)',
+  },
+  radius: {
+    sm: '4px',
+    md: '8px',
+    lg: '16px',
+    xl: '24px',
+  },
+  blur: 'backdrop-filter: blur(12px);',
 };
 
 export const HeaderRow = styled.div`
@@ -135,5 +135,24 @@ export const AddJournalButton = styled.button`
 
   @media (max-width: 768px) {
     width: 100%;
+  }
+`;
+export const SettingsButton = styled.button`
+  background: transparent;
+  border: 1px solid ${theme.colors.border};
+  border-radius: ${theme.radius.md};
+  color: ${theme.colors.secondary};
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  ${theme.blur}
+  
+  &:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
   }
 `;

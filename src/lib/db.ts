@@ -55,3 +55,38 @@ export const deleteImageFromDB = async (id: string): Promise<void> => {
         request.onsuccess = () => resolve();
     });
 };
+export const getAllImagesFromDB = async (): Promise<{ id: string, file: File, timestamp: number }[]> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['images'], 'readonly');
+        const store = transaction.objectStore('images');
+        const request = store.getAll();
+
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve(request.result);
+    });
+};
+
+export const clearAllImagesFromDB = async (): Promise<void> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['images'], 'readwrite');
+        const store = transaction.objectStore('images');
+        const request = store.clear();
+
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve();
+    });
+};
+
+export const saveImageObjectToDB = async (imageObj: { id: string, file: File, timestamp: number }): Promise<void> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['images'], 'readwrite');
+        const store = transaction.objectStore('images');
+        const request = store.put(imageObj);
+
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve();
+    });
+};

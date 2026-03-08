@@ -6,6 +6,7 @@ import DashboardView from '../components/Views/DashboardView';
 import JournalView from '../components/Views/JournalView';
 import CalendarPnLView from '../components/Views/CalendarPnLView';
 import TradeDialog from '../components/TradeDialog/TradeDialog';
+import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
 import { Trade, PnLData } from '../types';
 import { saveImageToDB, getImageFromDB, deleteImageFromDB } from '../lib/db';
@@ -26,6 +27,7 @@ export default function Home() {
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+    const [showSettings, setShowSettings] = useState(false);
 
     const [formData, setFormData] = useState<{ status: 'win' | 'loss' | 'none'; image: string; notes: string }>({
         status: 'none',
@@ -36,12 +38,18 @@ export default function Home() {
     // Hydration handling for localStorage
     const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
-        setMounted(true);
+    const loadData = () => {
         const savedTrades = localStorage.getItem('tradingJournal');
         const savedPnL = localStorage.getItem('tradingPnL');
         if (savedTrades) setTrades(JSON.parse(savedTrades));
+        else setTrades([]);
         if (savedPnL) setPnlData(JSON.parse(savedPnL));
+        else setPnlData({});
+    };
+
+    useEffect(() => {
+        setMounted(true);
+        loadData();
     }, []);
 
     useEffect(() => {
@@ -233,6 +241,7 @@ export default function Home() {
                     viewMode={viewMode}
                     setViewMode={setViewMode}
                     openDialog={openDialog}
+                    onOpenSettings={() => setShowSettings(true)}
                 />
 
                 {viewMode === 'table' ? (
@@ -265,6 +274,14 @@ export default function Home() {
                         setSelectedFile={setSelectedFile}
                     />
                 )}
+
+                {showSettings && (
+                    <SettingsDialog
+                        onClose={() => setShowSettings(false)}
+                        onDataRestored={loadData}
+                    />
+                )}
+
 
                 {fullScreenImage && (
                     <FullScreenOverlay onClick={() => setFullScreenImage(null)}>
