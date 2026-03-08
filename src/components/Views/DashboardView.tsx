@@ -1,6 +1,6 @@
 import React from 'react';
 import { Trade } from '@/types';
-import { Calendar, Zap } from 'lucide-react';
+import { Calendar, Zap, X as CloseIcon } from 'lucide-react';
 import {
     Table,
     TableRow,
@@ -8,15 +8,17 @@ import {
     BubblesContainer,
     BubbleWrapper,
     Bubble,
-    TradeCount
+    TradeCount,
+    BubbleDeleteButton
 } from './View.styles';
 
 interface DashboardViewProps {
     recentDates: string[];
     getTradesForDate: (date: string) => Trade[];
+    deleteTrade: (id: string) => void;
 }
 
-const DashboardView: React.FC<DashboardViewProps> = ({ recentDates, getTradesForDate }) => {
+const DashboardView: React.FC<DashboardViewProps> = ({ recentDates, getTradesForDate, deleteTrade }) => {
     return (
         <Table>
             {recentDates.map((date) => {
@@ -41,6 +43,17 @@ const DashboardView: React.FC<DashboardViewProps> = ({ recentDates, getTradesFor
                                     <Bubble status={trade.status}>
                                         {trade.status === 'win' ? 'W' : trade.status === 'loss' ? 'L' : '-'}
                                     </Bubble>
+                                    <BubbleDeleteButton
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (confirm('Delete this trade?')) {
+                                                deleteTrade(trade.id);
+                                            }
+                                        }}
+                                        title="Delete trade"
+                                    >
+                                        <CloseIcon size={10} />
+                                    </BubbleDeleteButton>
                                 </BubbleWrapper>
                             ))}
 

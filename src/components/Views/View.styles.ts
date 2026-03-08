@@ -1,29 +1,29 @@
 import styled from 'styled-components';
 
 const theme = {
-    colors: {
-        background: '#000000',
-        surface: 'rgba(18, 18, 18, 0.6)',
-        surfaceHighlight: 'rgba(30, 30, 30, 0.6)',
-        primary: '#FFFFFF',
-        secondary: '#A1A1AA',
-        success: '#22C55E',
-        danger: '#EF4444',
-        text: {
-            primary: '#FFFFFF',
-            secondary: '#A1A1AA',
-            tertiary: '#52525B',
-        },
-        border: 'rgba(255, 255, 255, 0.08)',
-        borderHover: 'rgba(255, 255, 255, 0.15)',
+  colors: {
+    background: '#000000',
+    surface: 'rgba(18, 18, 18, 0.6)',
+    surfaceHighlight: 'rgba(30, 30, 30, 0.6)',
+    primary: '#FFFFFF',
+    secondary: '#A1A1AA',
+    success: '#22C55E',
+    danger: '#EF4444',
+    text: {
+      primary: '#FFFFFF',
+      secondary: '#A1A1AA',
+      tertiary: '#52525B',
     },
-    radius: {
-        sm: '4px',
-        md: '8px',
-        lg: '16px',
-        xl: '24px',
-    },
-    blur: 'backdrop-filter: blur(12px);',
+    border: 'rgba(255, 255, 255, 0.08)',
+    borderHover: 'rgba(255, 255, 255, 0.15)',
+  },
+  radius: {
+    sm: '4px',
+    md: '8px',
+    lg: '16px',
+    xl: '24px',
+  },
+  blur: 'backdrop-filter: blur(12px);',
 };
 
 export const Table = styled.div`
@@ -106,9 +106,38 @@ export const TradeCount = styled.div`
   }
 `;
 
+export const BubbleDeleteButton = styled.button`
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: ${theme.colors.danger};
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.2s ease;
+  z-index: 10;
+  padding: 0;
+  
+  &:hover {
+    transform: scale(1.1);
+    filter: brightness(1.2);
+  }
+`;
+
 export const BubbleWrapper = styled.div`
   position: relative;
   display: inline-block;
+
+  &:hover ${BubbleDeleteButton} {
+    opacity: 1;
+  }
 `;
 
 export const Bubble = styled.div<{ status: 'win' | 'loss' | 'none' }>`
@@ -125,38 +154,38 @@ export const Bubble = styled.div<{ status: 'win' | 'loss' | 'none' }>`
   border: 1px solid transparent;
   
   background: ${props => {
-        switch (props.status) {
-            case 'win': return 'rgba(34, 197, 94, 0.15)';
-            case 'loss': return 'rgba(239, 68, 68, 0.15)';
-            default: return 'rgba(255, 255, 255, 0.03)';
-        }
-    }};
+    switch (props.status) {
+      case 'win': return 'rgba(34, 197, 94, 0.15)';
+      case 'loss': return 'rgba(239, 68, 68, 0.15)';
+      default: return 'rgba(255, 255, 255, 0.03)';
+    }
+  }};
   
   color: ${props => {
-        switch (props.status) {
-            case 'win': return theme.colors.success;
-            case 'loss': return theme.colors.danger;
-            default: return theme.colors.text.tertiary;
-        }
-    }};
+    switch (props.status) {
+      case 'win': return theme.colors.success;
+      case 'loss': return theme.colors.danger;
+      default: return theme.colors.text.tertiary;
+    }
+  }};
   
   border-color: ${props => {
-        switch (props.status) {
-            case 'win': return 'rgba(34, 197, 94, 0.2)';
-            case 'loss': return 'rgba(239, 68, 68, 0.2)';
-            default: return 'transparent';
-        }
-    }};
+    switch (props.status) {
+      case 'win': return 'rgba(34, 197, 94, 0.2)';
+      case 'loss': return 'rgba(239, 68, 68, 0.2)';
+      default: return 'transparent';
+    }
+  }};
   
   &:hover {
     transform: translateY(-2px);
     background: ${props => {
-        switch (props.status) {
-            case 'win': return 'rgba(34, 197, 94, 0.25)';
-            case 'loss': return 'rgba(239, 68, 68, 0.25)';
-            default: return 'rgba(255, 255, 255, 0.08)';
-        }
-    }};
+    switch (props.status) {
+      case 'win': return 'rgba(34, 197, 94, 0.25)';
+      case 'loss': return 'rgba(239, 68, 68, 0.25)';
+      default: return 'rgba(255, 255, 255, 0.08)';
+    }
+  }};
   }
 `;
 
@@ -203,13 +232,13 @@ export const StatusIndicator = styled.div<{ status: 'win' | 'loss' | 'none' }>`
     height: 8px;
     border-radius: 50%;
     background: ${props =>
-        props.status === 'win' ? theme.colors.success :
-            props.status === 'loss' ? theme.colors.danger :
-                theme.colors.text.primary};
+    props.status === 'win' ? theme.colors.success :
+      props.status === 'loss' ? theme.colors.danger :
+        theme.colors.text.primary};
     box-shadow: 0 0 10px ${props =>
-        props.status === 'win' ? theme.colors.success :
-            props.status === 'loss' ? theme.colors.danger :
-                theme.colors.text.primary};
+    props.status === 'win' ? theme.colors.success :
+      props.status === 'loss' ? theme.colors.danger :
+        theme.colors.text.primary};
   }
 
   .status-text {

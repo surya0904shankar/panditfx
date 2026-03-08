@@ -248,6 +248,7 @@ export default function Home() {
                     <DashboardView
                         recentDates={recentDates}
                         getTradesForDate={getTradesForDate}
+                        deleteTrade={deleteTrade}
                     />
                 ) : viewMode === 'post' ? (
                     <JournalView
