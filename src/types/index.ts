@@ -8,6 +8,10 @@ export interface Trade {
     createdAt: number;
 }
 
+export interface DailyPnL {
+    pnl: number;
+}
+
 export interface PnLData {
-    [dateStr: string]: number;
+    [dateStr: string]: DailyPnL;
 }

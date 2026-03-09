@@ -1,29 +1,29 @@
 import styled from 'styled-components';
 
 const theme = {
-    colors: {
-        background: '#000000',
-        surface: 'rgba(18, 18, 18, 0.6)',
-        surfaceHighlight: 'rgba(30, 30, 30, 0.6)',
-        primary: '#FFFFFF',
-        secondary: '#A1A1AA',
-        success: '#22C55E',
-        danger: '#EF4444',
-        text: {
-            primary: '#FFFFFF',
-            secondary: '#A1A1AA',
-            tertiary: '#52525B',
-        },
-        border: 'rgba(255, 255, 255, 0.08)',
-        borderHover: 'rgba(255, 255, 255, 0.15)',
+  colors: {
+    background: '#000000',
+    surface: 'rgba(18, 18, 18, 0.6)',
+    surfaceHighlight: 'rgba(30, 30, 30, 0.6)',
+    primary: '#FFFFFF',
+    secondary: '#A1A1AA',
+    success: '#22C55E',
+    danger: '#EF4444',
+    text: {
+      primary: '#FFFFFF',
+      secondary: '#A1A1AA',
+      tertiary: '#52525B',
     },
-    radius: {
-        sm: '4px',
-        md: '8px',
-        lg: '16px',
-        xl: '24px',
-    },
-    blur: 'backdrop-filter: blur(12px);',
+    border: 'rgba(255, 255, 255, 0.08)',
+    borderHover: 'rgba(255, 255, 255, 0.15)',
+  },
+  radius: {
+    sm: '4px',
+    md: '8px',
+    lg: '16px',
+    xl: '24px',
+  },
+  blur: 'backdrop-filter: blur(12px);',
 };
 
 export const CalendarWrapper = styled.div`
@@ -148,8 +148,22 @@ export const StatLabel = styled.span`
   letter-spacing: 0.05em;
 `;
 
-export const StatValue = styled.span<{ isPositive?: boolean }>`
-  font-size: 1rem;
+export const StatValue = styled.span<{ isPositive?: boolean; isWarning?: boolean }>`
+  font-size: 1.1rem;
   font-weight: 700;
-  color: ${props => props.isPositive === undefined ? theme.colors.text.primary : (props.isPositive ? theme.colors.success : theme.colors.danger)};
+  color: ${props =>
+    props.isWarning ? theme.colors.danger :
+      (props.isPositive === undefined ? theme.colors.text.primary :
+        (props.isPositive ? theme.colors.success : theme.colors.danger))};
+`;
+
+export const ConsistencyStats = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 16px;
+  border-radius: ${theme.radius.md};
+  border: 1px solid ${theme.colors.border};
+  width: 100%;
 `;

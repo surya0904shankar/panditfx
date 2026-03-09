@@ -43,8 +43,26 @@ export default function Home() {
         const savedPnL = localStorage.getItem('tradingPnL');
         if (savedTrades) setTrades(JSON.parse(savedTrades));
         else setTrades([]);
-        if (savedPnL) setPnlData(JSON.parse(savedPnL));
-        else setPnlData({});
+
+        if (savedPnL) {
+            const parsedPnL = JSON.parse(savedPnL);
+            // Handle migration from old format (number) to new format (object)
+            const migratedPnL: PnLData = {};
+            Object.keys(parsedPnL).forEach(date => {
+                if (typeof parsedPnL[date] === 'number') {
+                    migratedPnL[date] = {
+                        pnl: parsedPnL[date]
+                    };
+                } else {
+                    migratedPnL[date] = {
+                        pnl: parsedPnL[date].pnl
+                    };
+                }
+            });
+            setPnlData(migratedPnL);
+        } else {
+            setPnlData({});
+        }
     };
 
     useEffect(() => {
