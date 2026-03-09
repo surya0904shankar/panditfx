@@ -1,6 +1,8 @@
 import React from 'react';
 import './globals.css';
 import StyledComponentsRegistry from '../lib/registry';
+import { Analytics } from "@vercel/analytics/next"
+import { SpeedInsights } from "@vercel/speed-insights/next"
 
 export const metadata = {
     title: 'Trading Journal',
@@ -18,6 +20,8 @@ export default function RootLayout({
                 <StyledComponentsRegistry>
                     {children}
                 </StyledComponentsRegistry>
+                <Analytics />
+                <SpeedInsights />
             </body>
         </html>
     );
