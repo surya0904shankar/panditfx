@@ -39,6 +39,11 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [pnlInput, setPnlInput] = useState('');
 
+    // ✅ HFT STATES
+    const [jsonInput, setJsonInput] = useState('');
+    const [hftResult, setHftResult] = useState<any>(null);
+    const [hftError, setHftError] = useState('');
+
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
 
@@ -49,16 +54,63 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         return `${y}-${m}-${day}`;
     };
 
+    // ✅ HFT LOGIC
+    const checkHFTViolation = (orders: any[]) => {
+        const trades = orders
+            .filter(o => o.order_type === "market")
+            .map(o => ({
+                time: new Date(o.created_at).getTime(),
+                side: o.side.toLowerCase(),
+                id: o.order_id
+            }))
+            .sort((a, b) => a.time - b.time);
+
+        let violations: any[] = [];
+
+        for (let i = 0; i < trades.length; i++) {
+            let windowTrades: any[] = [];
+
+            for (let j = i; j < trades.length; j++) {
+                let diff = trades[j].time - trades[i].time;
+
+                if (diff <= 180000) {
+                    windowTrades.push(trades[j]);
+                } else break;
+            }
+
+            let buy = windowTrades.filter(t => t.side === "buy");
+            let sell = windowTrades.filter(t => t.side === "sell");
+
+            if (buy.length > 3) {
+                violations.push({ type: "BUY HFT", trades: buy });
+            }
+
+            if (sell.length > 3) {
+                violations.push({ type: "SELL HFT", trades: sell });
+            }
+        }
+
+        return violations;
+    };
+
+    const handleCheckHFT = () => {
+        try {
+            setHftError('');
+            const parsed = JSON.parse(jsonInput);
+            const result = checkHFTViolation(parsed);
+            setHftResult(result);
+        } catch {
+            setHftError('Invalid JSON ❌');
+            setHftResult(null);
+        }
+    };
+
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const firstDayOfMonth = new Date(year, month, 1).getDay();
 
     const days: (Date | null)[] = [];
-    for (let i = 0; i < firstDayOfMonth; i++) {
-        days.push(null);
-    }
-    for (let i = 1; i <= daysInMonth; i++) {
-        days.push(new Date(year, month, i));
-    }
+    for (let i = 0; i < firstDayOfMonth; i++) days.push(null);
+    for (let i = 1; i <= daysInMonth; i++) days.push(new Date(year, month, i));
 
     const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
     const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
@@ -83,12 +135,11 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 if (isNaN(pnlAmount) && pnlInput.trim() === '') {
                     delete newData[selectedDate];
                 } else {
-                    newData[selectedDate] = {
-                        pnl: pnlAmount
-                    };
+                    newData[selectedDate] = { pnl: pnlAmount };
                 }
                 return newData;
             });
+
             setIsDialogOpen(false);
         }
     };
@@ -107,23 +158,14 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         }
 
         const allDays = Object.values(pnlData);
-        const totalProfit = allDays
-            .filter(day => day.pnl > 0)
-            .reduce((sum, day) => sum + day.pnl, 0);
-
-        const pnls = allDays.map(day => day.pnl);
-        const highestProfitDay = pnls.length > 0 ? Math.max(...pnls, 0) : 0;
+        const totalProfit = allDays.filter(d => d.pnl > 0).reduce((s, d) => s + d.pnl, 0);
+        const pnls = allDays.map(d => d.pnl);
+        const highestProfitDay = pnls.length ? Math.max(...pnls, 0) : 0;
 
         const consistency = totalProfit > 0 ? (highestProfitDay / totalProfit) * 100 : 0;
         const requiredProfit = highestProfitDay / 0.15;
 
-        return {
-            monthlyTotal: totalMonthlyPnL,
-            monthlyDays: monthlyDaysCount,
-            consistency,
-            requiredProfit,
-            highestProfitDay
-        };
+        return { monthlyTotal: totalMonthlyPnL, monthlyDays: monthlyDaysCount, consistency, requiredProfit, highestProfitDay };
     };
 
     const todayStr = formatDateStr(new Date());
@@ -131,6 +173,62 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
     return (
         <CalendarWrapper>
+
+            {/* 🔥 HFT CHECKER UI */}
+            <div style={{ marginBottom: '16px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px' }}>
+                <div style={{ marginBottom: '8px', fontWeight: 600 }}>
+                    🔍 HFT Checker (Paste JSON)
+                </div>
+
+                <textarea
+                    placeholder="Paste orders JSON here..."
+                    value={jsonInput}
+                    onChange={(e) => setJsonInput(e.target.value)}
+                    style={{
+                        width: '100%',
+                        height: '120px',
+                        padding: '10px',
+                        borderRadius: '8px',
+                        background: '#111',
+                        color: '#fff',
+                        border: '1px solid #333'
+                    }}
+                />
+
+                <button
+                    onClick={handleCheckHFT}
+                    style={{
+                        marginTop: '10px',
+                        padding: '8px 16px',
+                        background: '#2563EB',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: 'pointer'
+                    }}
+                >
+                    Check HFT
+                </button>
+
+                {hftError && <div style={{ color: '#EF4444', marginTop: '10px' }}>{hftError}</div>}
+
+                {hftResult && (
+                    <div style={{ marginTop: '12px' }}>
+                        {hftResult.length === 0 ? (
+                            <div style={{ color: '#22C55E' }}>✅ No HFT Violation</div>
+                        ) : (
+                            <div style={{ color: '#EF4444' }}>
+                                ❌ Violations: {hftResult.length}
+                                {hftResult.map((v: any, i: number) => (
+                                    <div key={i}>{v.type} ({v.trades.length})</div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* EXISTING UI */}
             <CalendarHeader>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <NavButton onClick={prevMonth}><ChevronLeft size={20} /></NavButton>
@@ -138,77 +236,38 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                         {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                     </MonthYearTitle>
                     <NavButton onClick={nextMonth}><ChevronRight size={20} /></NavButton>
-                    <NavButton onClick={goToToday} style={{ marginLeft: '8px', padding: '8px 16px', fontSize: '0.9rem', fontWeight: '600' }}>
-                        Today
-                    </NavButton>
+                    <NavButton onClick={goToToday}>Today</NavButton>
                 </div>
 
                 <StatsContainer>
                     <StatItem>
                         <StatLabel>Total PnL</StatLabel>
                         <StatValue isPositive={stats.monthlyTotal >= 0}>
-                            {stats.monthlyTotal >= 0 ? '+' : ''}${Math.abs(stats.monthlyTotal).toFixed(2)}
+                            ${stats.monthlyTotal.toFixed(2)}
                         </StatValue>
                     </StatItem>
-                    <div style={{ width: '1px', background: 'rgba(255,255,255,0.1)', height: '100%' }} />
                     <StatItem>
-                        <StatLabel>Traded Days</StatLabel>
+                        <StatLabel>Days</StatLabel>
                         <StatValue>{stats.monthlyDays}</StatValue>
                     </StatItem>
                 </StatsContainer>
             </CalendarHeader>
 
-            <ConsistencyStats>
-                <StatItem>
-                    <StatLabel style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Target size={14} /> Consistency %
-                    </StatLabel>
-                    <StatValue style={{ fontSize: '1.4rem' }}>
-                        {stats.consistency.toFixed(1)}%
-                        <span style={{ fontSize: '0.8rem', color: stats.consistency <= 15 ? '#22C55E' : '#EF4444', marginLeft: '8px' }}>
-                            {stats.consistency <= 15 ? '(Pass)' : '(Target: <15%)'}
-                        </span>
-                    </StatValue>
-                </StatItem>
-                <StatItem>
-                    <StatLabel style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <TrendingUp size={14} /> Min. Profit for Withdrawal
-                    </StatLabel>
-                    <StatValue style={{ fontSize: '1.4rem' }}>
-                        ${stats.requiredProfit.toFixed(2)}
-                        <span style={{ fontSize: '0.8rem', color: '#A1A1AA', marginLeft: '8px', fontWeight: 'normal' }}>
-                            Ref: ${stats.highestProfitDay.toFixed(0)} (Max Day)
-                        </span>
-                    </StatValue>
-                </StatItem>
-            </ConsistencyStats>
-
             <CalendarGrid>
-                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                    <DayHeader key={day}>{day}</DayHeader>
-                ))}
-                {days.map((date, index) => {
-                    if (!date) return <div key={`empty-${index}`} style={{ background: 'rgba(0,0,0,0.1)' }} />;
+                {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => <DayHeader key={d}>{d}</DayHeader>)}
 
-                    const dateStr = formatDateStr(date);
-                    const dayData = pnlData[dateStr];
-                    const isToday = dateStr === todayStr;
+                {days.map((date, i) => {
+                    if (!date) return <div key={i} />;
+                    const dStr = formatDateStr(date);
+                    const data = pnlData[dStr];
 
                     return (
-                        <DayCell
-                            key={index}
-                            isToday={isToday}
-                            onClick={() => handleDayClick(date)}
-                        >
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                <DayNumber isToday={isToday}>{date.getDate()}</DayNumber>
-                            </div>
-                            {dayData !== undefined && (
-                                <div>
-                                    <PnLAmount isProfit={dayData.pnl >= 0}>
-                                        {dayData.pnl >= 0 ? '+' : ''}{dayData.pnl.toFixed(2)}
-                                    </PnLAmount>
-                                </div>
+                        <DayCell key={i} onClick={() => handleDayClick(date)}>
+                            <DayNumber>{date.getDate()}</DayNumber>
+                            {data && (
+                                <PnLAmount isProfit={data.pnl >= 0}>
+                                    {data.pnl.toFixed(2)}
+                                </PnLAmount>
                             )}
                         </DayCell>
                     );
@@ -218,34 +277,25 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             {isDialogOpen && (
                 <DialogOverlay onClick={() => setIsDialogOpen(false)}>
                     <Dialog onClick={e => e.stopPropagation()}>
-                        <DialogTitle>Update Stats - {selectedDate}</DialogTitle>
+                        <DialogTitle>{selectedDate}</DialogTitle>
                         <form onSubmit={handleSavePnL}>
                             <FormGroup>
-                                <Label>Net Profit / Loss ($)</Label>
+                                <Label>PnL</Label>
                                 <TextArea
                                     as="input"
                                     type="number"
-                                    step="0.01"
-                                    placeholder="Enter amount (e.g. 100 or -50)"
                                     value={pnlInput}
                                     onChange={(e: any) => setPnlInput(e.target.value)}
-                                    autoFocus
-                                    style={{ minHeight: 'auto' }}
                                 />
                             </FormGroup>
                             <DialogActions>
-                                <Button type="button" className="secondary" onClick={() => setIsDialogOpen(false)}>
-                                    Cancel
-                                </Button>
-                                <Button type="submit" className="primary">
-                                    <Save size={18} />
-                                    Save Stats
-                                </Button>
+                                <Button type="submit">Save</Button>
                             </DialogActions>
                         </form>
                     </Dialog>
                 </DialogOverlay>
             )}
+
         </CalendarWrapper>
     );
 };
