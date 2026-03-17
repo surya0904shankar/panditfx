@@ -39,7 +39,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [pnlInput, setPnlInput] = useState('');
 
-    // ✅ HFT STATES
+    // 🔥 HFT STATES
     const [jsonInput, setJsonInput] = useState('');
     const [hftResult, setHftResult] = useState<any>(null);
     const [hftError, setHftError] = useState('');
@@ -54,18 +54,20 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         return `${y}-${m}-${day}`;
     };
 
-    // ✅ HFT LOGIC
-    const checkHFTViolation = (orders: any[]) => {
+    // 🚀 ADVANCED HFT CHECKER
+    const checkHFTFullList = (orders: any[]) => {
         const trades = orders
             .filter(o => o.order_type === "market")
             .map(o => ({
                 time: new Date(o.created_at).getTime(),
+                timeStr: new Date(o.created_at).toLocaleString(),
                 side: o.side.toLowerCase(),
                 id: o.order_id
             }))
             .sort((a, b) => a.time - b.time);
 
         let violations: any[] = [];
+        const seen = new Set();
 
         for (let i = 0; i < trades.length; i++) {
             let windowTrades: any[] = [];
@@ -78,16 +80,29 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 } else break;
             }
 
-            let buy = windowTrades.filter(t => t.side === "buy");
-            let sell = windowTrades.filter(t => t.side === "sell");
+            ["buy", "sell"].forEach((side) => {
+                const sameSide = windowTrades.filter(t => t.side === side);
 
-            if (buy.length > 3) {
-                violations.push({ type: "BUY HFT", trades: buy });
-            }
+                if (sameSide.length > 3) {
+                    const key = side + sameSide[0].time + sameSide[sameSide.length - 1].time;
 
-            if (sell.length > 3) {
-                violations.push({ type: "SELL HFT", trades: sell });
-            }
+                    if (!seen.has(key)) {
+                        seen.add(key);
+
+                        violations.push({
+                            type: `${side.toUpperCase()} HFT`,
+                            count: sameSide.length,
+                            start: sameSide[0].timeStr,
+                            end: sameSide[sameSide.length - 1].timeStr,
+                            trades: sameSide.map(t => ({
+                                id: t.id,
+                                time: t.timeStr,
+                                side: t.side
+                            }))
+                        });
+                    }
+                }
+            });
         }
 
         return violations;
@@ -97,7 +112,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         try {
             setHftError('');
             const parsed = JSON.parse(jsonInput);
-            const result = checkHFTViolation(parsed);
+            const result = checkHFTFullList(parsed);
             setHftResult(result);
         } catch {
             setHftError('Invalid JSON ❌');
@@ -168,13 +183,12 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         return { monthlyTotal: totalMonthlyPnL, monthlyDays: monthlyDaysCount, consistency, requiredProfit, highestProfitDay };
     };
 
-    const todayStr = formatDateStr(new Date());
     const stats = calculateStats();
 
     return (
         <CalendarWrapper>
 
-            {/* 🔥 HFT CHECKER UI */}
+            {/* 🔥 HFT CHECKER */}
             <div style={{ marginBottom: '16px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px' }}>
                 <div style={{ marginBottom: '8px', fontWeight: 600 }}>
                     🔍 HFT Checker (Paste JSON)
@@ -218,9 +232,29 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             <div style={{ color: '#22C55E' }}>✅ No HFT Violation</div>
                         ) : (
                             <div style={{ color: '#EF4444' }}>
-                                ❌ Violations: {hftResult.length}
+                                ❌ Violations Found: {hftResult.length}
+
                                 {hftResult.map((v: any, i: number) => (
-                                    <div key={i}>{v.type} ({v.trades.length})</div>
+                                    <div key={i} style={{
+                                        marginTop: '12px',
+                                        padding: '12px',
+                                        background: '#1a1a1a',
+                                        borderRadius: '8px'
+                                    }}>
+                                        <div><b>{v.type}</b></div>
+                                        <div>Trades: {v.count}</div>
+                                        <div>Window: {v.start} → {v.end}</div>
+
+                                        <div style={{ marginTop: '6px', fontSize: '0.85rem' }}>
+                                            🔽 Trade List:
+                                        </div>
+
+                                        {v.trades.map((t: any, idx: number) => (
+                                            <div key={idx} style={{ borderBottom: '1px solid #333' }}>
+                                                ID: {t.id} | {t.side.toUpperCase()} | {t.time}
+                                            </div>
+                                        ))}
+                                    </div>
                                 ))}
                             </div>
                         )}
@@ -228,7 +262,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 )}
             </div>
 
-            {/* EXISTING UI */}
+            {/* 📊 EXISTING CALENDAR */}
             <CalendarHeader>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <NavButton onClick={prevMonth}><ChevronLeft size={20} /></NavButton>
@@ -273,28 +307,6 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                     );
                 })}
             </CalendarGrid>
-
-            {isDialogOpen && (
-                <DialogOverlay onClick={() => setIsDialogOpen(false)}>
-                    <Dialog onClick={e => e.stopPropagation()}>
-                        <DialogTitle>{selectedDate}</DialogTitle>
-                        <form onSubmit={handleSavePnL}>
-                            <FormGroup>
-                                <Label>PnL</Label>
-                                <TextArea
-                                    as="input"
-                                    type="number"
-                                    value={pnlInput}
-                                    onChange={(e: any) => setPnlInput(e.target.value)}
-                                />
-                            </FormGroup>
-                            <DialogActions>
-                                <Button type="submit">Save</Button>
-                            </DialogActions>
-                        </form>
-                    </Dialog>
-                </DialogOverlay>
-            )}
 
         </CalendarWrapper>
     );
