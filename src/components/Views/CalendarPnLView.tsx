@@ -129,30 +129,105 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         };
     };
 
-    // SIMPLIFIED HFT DETECTION
+    // FIXED HFT DETECTION - Looking at complete trades (entry + exit)
     const checkHFTRules = (orders: any[]) => {
-        // Get all filled market orders
-        const trades = orders
+        // Step 1: Get all market orders that were filled (entries)
+        const entries = orders
             .filter(o => o.order_type === "market" && o.status === "filled")
             .map(o => ({
                 time: new Date(o.created_at).getTime(),
                 timeStr: new Date(o.created_at).toLocaleString(),
                 side: o.side.toLowerCase(),
                 id: o.order_id,
-                symbol: o.trading_pair
-            }))
-            .sort((a, b) => a.time - b.time);
+                symbol: o.trading_pair,
+                quantity: o.quantity,
+                price: o.price,
+                type: 'entry',
+                order_type: o.order_type
+            }));
 
-        // RULE 1: HFT Pattern (3+ same side trades in 3 minutes)
+        // Step 2: Get all stop_loss/take_profit orders that were filled (exits)
+        const exits = orders
+            .filter(o => (o.order_type === "stop_loss" || o.order_type === "take_profit") && o.status === "filled")
+            .map(o => ({
+                time: new Date(o.created_at).getTime(),
+                timeStr: new Date(o.created_at).toLocaleString(),
+                side: o.side.toLowerCase(),
+                id: o.order_id,
+                symbol: o.trading_pair,
+                quantity: o.quantity,
+                price: o.price,
+                type: 'exit',
+                order_type: o.order_type
+            }));
+
+        // Step 3: Combine and sort all filled orders by time
+        const allFilled = [...entries, ...exits].sort((a, b) => a.time - b.time);
+        
+        // Step 4: Match entries with exits to form complete trades
+        const completedTrades: any[] = [];
+        const usedEntries = new Set();
+        const usedExits = new Set();
+
+        for (let i = 0; i < allFilled.length; i++) {
+            const current = allFilled[i];
+            
+            // If this is an entry and not used yet
+            if (current.type === 'entry' && !usedEntries.has(current.id)) {
+                // Find its matching exit (opposite side, similar quantity, after entry time)
+                for (let j = i + 1; j < allFilled.length; j++) {
+                    const potentialExit = allFilled[j];
+                    
+                    if (potentialExit.type === 'exit' && 
+                        !usedExits.has(potentialExit.id) &&
+                        potentialExit.side !== current.side && // Opposite side
+                        Math.abs(potentialExit.quantity - current.quantity) < 0.1) { // Similar quantity
+                        
+                        const duration = (potentialExit.time - current.time) / 1000; // in seconds
+                        
+                        completedTrades.push({
+                            entryTime: current.timeStr,
+                            exitTime: potentialExit.timeStr,
+                            entryId: current.id,
+                            exitId: potentialExit.id,
+                            side: current.side.toUpperCase(),
+                            quantity: current.quantity,
+                            entryPrice: current.price,
+                            exitPrice: potentialExit.price,
+                            durationSeconds: duration,
+                            durationFormatted: `${duration.toFixed(0)}s`,
+                            exitType: potentialExit.order_type
+                        });
+                        
+                        usedEntries.add(current.id);
+                        usedExits.add(potentialExit.id);
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Step 5: Count trades under 1 minute
+        const underOneMinTrades = completedTrades.filter(t => t.durationSeconds <= 60);
+        const underOneMinCount = underOneMinTrades.length;
+        const totalTrades = completedTrades.length;
+        
+        const underOneMinPercentage = totalTrades > 0 
+            ? (underOneMinCount / totalTrades) * 100 
+            : 0;
+
+        const isPayoutEligible = underOneMinPercentage < 10;
+
+        // Step 6: HFT Pattern (3+ same side entries in 3 minutes)
         let hftViolations: any[] = [];
         const seen = new Set();
 
-        for (let i = 0; i < trades.length; i++) {
+        for (let i = 0; i < entries.length; i++) {
             let windowTrades: any[] = [];
 
-            for (let j = i; j < trades.length; j++) {
-                let diff = trades[j].time - trades[i].time;
-                if (diff <= 180000) windowTrades.push(trades[j]); // 3 minutes
+            for (let j = i; j < entries.length; j++) {
+                let diff = entries[j].time - entries[i].time;
+                if (diff <= 180000) windowTrades.push(entries[j]); // 3 minutes
                 else break;
             }
 
@@ -176,35 +251,13 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             });
         }
 
-        // RULE 2: Under 1 Minute Trades
-        let underOneMinCount = 0;
-        const totalTrades = trades.length;
-
-        // Find round trips (buy-sell pairs) within 60 seconds
-        for (let i = 0; i < trades.length; i++) {
-            for (let j = i + 1; j < trades.length; j++) {
-                if (trades[j].side !== trades[i].side) {
-                    const timeDiff = trades[j].time - trades[i].time;
-                    if (timeDiff <= 60000) { // 60 seconds
-                        underOneMinCount += 2; // Count both trades
-                        break;
-                    }
-                }
-            }
-        }
-
-        const underOneMinPercentage = totalTrades > 0 
-            ? (underOneMinCount / totalTrades) * 100 
-            : 0;
-
-        const isPayoutEligible = underOneMinPercentage < 10;
-
         return {
             hftViolations,
             underOneMinPercentage,
             underOneMinCount,
             totalTrades,
-            isPayoutEligible
+            isPayoutEligible,
+            underOneMinTrades // For displaying details if needed
         };
     };
 
@@ -239,7 +292,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     return (
         <CalendarWrapper>
 
-            {/* SIMPLIFIED HFT CHECKER */}
+            {/* HFT CHECKER - FIXED VERSION */}
             <div style={{
                 margin: '16px 0',
                 padding: '16px',
@@ -247,7 +300,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 borderRadius: '12px'
             }}>
                 <div style={{ fontWeight: 600, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span>🔍 HFT & Trade Duration Checker</span>
+                    <span>🔍 HFT & Trade Duration Checker (Fixed)</span>
                     {jsonInput && stats.totalTrades > 0 && (
                         <span style={{
                             fontSize: '0.8rem',
