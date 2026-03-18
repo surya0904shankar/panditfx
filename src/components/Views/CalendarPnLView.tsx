@@ -335,7 +335,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
             // Extract market orders for analysis
             const trades = filtered
-                .filter(o => o.order_type === "market")
+                .filter(o => o.order_type === "market" && o.status === "filled")
                 .map(o => ({
                     time: new Date(o.created_at).getTime(),
                     timeStr: new Date(o.created_at).toLocaleString(),
@@ -421,11 +421,11 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             <span style={{
                                 fontSize: '0.8rem',
                                 padding: '4px 8px',
-                                background: isPayoutRejected ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)',
-                                color: isPayoutRejected ? '#EF4444' : '#22C55E',
+                                background: !payoutEligible ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)',
+                                color: !payoutEligible ? '#EF4444' : '#22C55E',
                                 borderRadius: '4px'
                             }}>
-                                {isPayoutRejected ? '⛔ Payout Rejected' : '✅ Payout Eligible'}
+                                {!payoutEligible ? '⛔ Payout Rejected' : '✅ Payout Eligible'}
                             </span>
                         )}
                     </div>
