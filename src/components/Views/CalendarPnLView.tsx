@@ -43,6 +43,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     const [jsonInput, setJsonInput] = useState('');
     const [hftResult, setHftResult] = useState<any[]>([]);
     const [hftError, setHftError] = useState('');
+    const [underOneMinPercentage, setUnderOneMinPercentage] = useState<number>(0);
+    const [payoutEligible, setPayoutEligible] = useState<boolean>(true);
 
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
@@ -126,19 +128,22 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         };
     };
 
-    // 🔥 HFT LOGIC
-    const checkHFTFullList = (orders: any[]) => {
+    // 🔥 HFT LOGIC WITH <1 MIN TRADE CHECKER
+    const checkHFTRules = (orders: any[]) => {
+        // Filter market orders and map to trade objects
         const trades = orders
             .filter(o => o.order_type === "market")
             .map(o => ({
                 time: new Date(o.created_at).getTime(),
                 timeStr: new Date(o.created_at).toLocaleString(),
                 side: o.side.toLowerCase(),
-                id: o.order_id
+                id: o.order_id,
+                symbol: o.symbol || 'Unknown'
             }))
             .sort((a, b) => a.time - b.time);
 
-        let violations: any[] = [];
+        // Rule 1: Check for HFT pattern (3+ same side trades in 3 minutes)
+        let hftViolations: any[] = [];
         const seen = new Set();
 
         for (let i = 0; i < trades.length; i++) {
@@ -159,8 +164,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                     if (!seen.has(key)) {
                         seen.add(key);
 
-                        violations.push({
-                            type: `${side.toUpperCase()} HFT`,
+                        hftViolations.push({
+                            type: `${side.toUpperCase()} HFT Pattern`,
                             count: sameSide.length,
                             start: sameSide[0].timeStr,
                             end: sameSide[sameSide.length - 1].timeStr,
@@ -171,36 +176,88 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             });
         }
 
-        return violations;
+        // Rule 2: Check for trades under 1 minute
+        let underOneMinCount = 0;
+        let totalTrades = trades.length;
+
+        // Group trades by potential round trips (buy-sell pairs within 1 min)
+        for (let i = 0; i < trades.length; i++) {
+            for (let j = i + 1; j < trades.length; j++) {
+                // If it's a buy then sell (or sell then buy) within 60 seconds
+                if (trades[j].side !== trades[i].side) {
+                    const timeDiff = trades[j].time - trades[i].time;
+                    if (timeDiff <= 60000) { // 60 seconds in milliseconds
+                        underOneMinCount += 2; // Count both trades
+                        break; // Move to next i to avoid double counting
+                    }
+                }
+            }
+        }
+
+        // Calculate percentage of trades under 1 minute
+        const underOneMinPercentage = totalTrades > 0 
+            ? (underOneMinCount / totalTrades) * 100 
+            : 0;
+
+        // Determine payout eligibility (reject if under 1 min trades >= 10%)
+        const isPayoutEligible = underOneMinPercentage < 10;
+
+        return {
+            hftViolations,
+            underOneMinPercentage,
+            underOneMinCount,
+            totalTrades,
+            isPayoutEligible
+        };
     };
 
     const handleCheckHFT = () => {
         try {
             setHftError('');
             const parsed = JSON.parse(jsonInput);
-            const result = checkHFTFullList(parsed);
-            setHftResult(result);
+            const result = checkHFTRules(parsed);
+            
+            setHftResult(result.hftViolations);
+            setUnderOneMinPercentage(result.underOneMinPercentage);
+            setPayoutEligible(result.isPayoutEligible);
+            
         } catch {
             setHftError('Invalid JSON ❌');
             setHftResult([]);
+            setUnderOneMinPercentage(0);
+            setPayoutEligible(true);
         }
     };
 
     const todayStr = formatDateStr(new Date());
     const stats = calculateStats();
 
+    // Check if payout should be rejected based on HFT rules
+    const isPayoutRejected = !payoutEligible;
+
     return (
         <CalendarWrapper>
 
-            {/* 🔥 HFT CHECKER */}
+            {/* 🔥 HFT CHECKER WITH <10% UNDER 1 MIN RULE */}
             <div style={{
                 margin: '16px 0',
                 padding: '16px',
                 background: 'rgba(255,255,255,0.05)',
                 borderRadius: '12px'
             }}>
-                <div style={{ fontWeight: 600, marginBottom: '8px' }}>
-                    🔍 HFT Checker (Paste your trading JSON)
+                <div style={{ fontWeight: 600, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>🔍 HFT & Trade Duration Checker</span>
+                    {jsonInput && (
+                        <span style={{
+                            fontSize: '0.8rem',
+                            padding: '4px 8px',
+                            background: isPayoutRejected ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)',
+                            color: isPayoutRejected ? '#EF4444' : '#22C55E',
+                            borderRadius: '4px'
+                        }}>
+                            {isPayoutRejected ? '⛔ Payout Rejected' : '✅ Payout Eligible'}
+                        </span>
+                    )}
                 </div>
 
                 <textarea
@@ -214,7 +271,9 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                         borderRadius: '8px',
                         background: '#111',
                         color: '#fff',
-                        border: '1px solid #333'
+                        border: '1px solid #333',
+                        fontFamily: 'monospace',
+                        fontSize: '0.9rem'
                     }}
                 />
 
@@ -225,43 +284,135 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                     color: '#fff',
                     border: 'none',
                     borderRadius: '6px',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    fontWeight: '500'
                 }}>
-                    Check HFT
+                    Check HFT & Trade Duration
                 </button>
 
                 {hftError && <div style={{ color: '#EF4444', marginTop: '8px' }}>{hftError}</div>}
 
-                {hftResult.length > 0 && (
-                    <div style={{ marginTop: '12px', color: '#EF4444' }}>
-                        ❌ Violations Found: {hftResult.length}
-
-                        {hftResult.map((v, i) => (
-                            <div key={i} style={{
-                                marginTop: '10px',
-                                padding: '10px',
-                                background: '#1a1a1a',
-                                borderRadius: '8px'
+                {jsonInput && !hftError && (
+                    <>
+                        {/* Under 1 Minute Trade Stats */}
+                        <div style={{
+                            marginTop: '16px',
+                            padding: '12px',
+                            background: 'rgba(0,0,0,0.3)',
+                            borderRadius: '8px',
+                            border: '1px solid rgba(255,255,255,0.1)'
+                        }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                <span style={{ fontWeight: 500 }}>⏱️ Trades Under 1 Minute:</span>
+                                <span style={{
+                                    fontWeight: 600,
+                                    color: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444'
+                                }}>
+                                    {underOneMinPercentage.toFixed(2)}%
+                                </span>
+                            </div>
+                            
+                            <div style={{
+                                width: '100%',
+                                height: '8px',
+                                background: 'rgba(255,255,255,0.1)',
+                                borderRadius: '4px',
+                                overflow: 'hidden',
+                                marginBottom: '8px'
                             }}>
-                                <div><b>{v.type}</b> ({v.count} trades)</div>
-                                <div style={{ fontSize: '0.85rem' }}>
-                                    {v.start} → {v.end}
+                                <div style={{
+                                    width: `${Math.min(underOneMinPercentage, 100)}%`,
+                                    height: '100%',
+                                    background: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444',
+                                    transition: 'width 0.3s ease'
+                                }} />
+                            </div>
+
+                            <div style={{
+                                fontSize: '0.9rem',
+                                color: '#A1A1AA',
+                                display: 'flex',
+                                justifyContent: 'space-between'
+                            }}>
+                                <span>Target: {'<'}10%</span>
+                                <span>
+                                    {underOneMinPercentage < 10 
+                                        ? '✓ Within limit' 
+                                        : '✗ Exceeds limit - Payout rejected'}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Payout Status */}
+                        {isPayoutRejected && (
+                            <div style={{
+                                marginTop: '12px',
+                                padding: '12px',
+                                background: 'rgba(239,68,68,0.1)',
+                                border: '1px solid #EF4444',
+                                borderRadius: '8px',
+                                color: '#EF4444',
+                                fontWeight: 500,
+                                textAlign: 'center'
+                            }}>
+                                ⛔ PAYOUT REJECTED: {underOneMinPercentage.toFixed(2)}% of trades under 1 minute exceeds 10% limit
+                            </div>
+                        )}
+
+                        {/* HFT Pattern Violations */}
+                        {hftResult.length > 0 && (
+                            <div style={{ marginTop: '16px' }}>
+                                <div style={{ color: '#EF4444', fontWeight: 600, marginBottom: '8px' }}>
+                                    ⚠️ HFT Pattern Violations Found: {hftResult.length}
                                 </div>
 
-                                {v.trades.map((t: any, idx: number) => (
-                                    <div key={idx}>
-                                        ID: {t.id} | {t.side.toUpperCase()} | {t.timeStr}
+                                {hftResult.map((v, i) => (
+                                    <div key={i} style={{
+                                        marginTop: '8px',
+                                        padding: '12px',
+                                        background: '#1a1a1a',
+                                        borderRadius: '8px',
+                                        border: '1px solid #EF4444'
+                                    }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                            <div><b>{v.type}</b> ({v.count} trades in 3 min)</div>
+                                        </div>
+                                        <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
+                                            {v.start} → {v.end}
+                                        </div>
+                                        <details style={{ marginTop: '8px' }}>
+                                            <summary style={{ fontSize: '0.85rem', cursor: 'pointer', color: '#888' }}>
+                                                View trade details
+                                            </summary>
+                                            <div style={{ marginTop: '8px', fontSize: '0.8rem' }}>
+                                                {v.trades.map((t: any, idx: number) => (
+                                                    <div key={idx} style={{ 
+                                                        padding: '4px 0',
+                                                        borderBottom: idx < v.trades.length - 1 ? '1px solid #333' : 'none'
+                                                    }}>
+                                                        ID: {t.id} | {t.side.toUpperCase()} | {t.symbol} | {t.timeStr}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </details>
                                     </div>
                                 ))}
                             </div>
-                        ))}
-                    </div>
-                )}
+                        )}
 
-                {hftResult.length === 0 && jsonInput && !hftError && (
-                    <div style={{ color: '#22C55E', marginTop: '10px' }}>
-                        ✅ No HFT Violation
-                    </div>
+                        {hftResult.length === 0 && (
+                            <div style={{ 
+                                color: '#22C55E', 
+                                marginTop: '12px',
+                                padding: '8px',
+                                background: 'rgba(34,197,94,0.1)',
+                                borderRadius: '6px',
+                                textAlign: 'center'
+                            }}>
+                                ✅ No HFT Pattern Violations
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
 
