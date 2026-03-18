@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Save, Target, TrendingUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, Target, TrendingUp, Settings, Filter } from 'lucide-react';
 import { PnLData } from '@/types';
 import {
     CalendarWrapper,
@@ -33,18 +33,64 @@ interface CalendarPnLViewProps {
     setPnlData: React.Dispatch<React.SetStateAction<PnLData>>;
 }
 
+// Advanced HFT Configuration Interface
+interface HFTConfig {
+    // Time Windows (in seconds)
+    hftTimeWindow: number;           // Default: 180 (3 minutes)
+    roundTripTimeWindow: number;      // Default: 60 (1 minute)
+    
+    // Thresholds
+    minTradesForHFTPattern: number;   // Default: 3
+    maxRoundTripPercentage: number;    // Default: 10
+    
+    // Filters
+    ignoreOrderTypes: string[];        // e.g., ['limit', 'stop_loss']
+    includeOnlySymbols: string[];      // Empty array = all symbols
+    excludeSymbols: string[];           // Symbols to exclude
+    
+    // Time Filters
+    tradingStartHour: number;           // 0-23
+    tradingEndHour: number;             // 0-23
+    excludeWeekends: boolean;
+    
+    // Advanced Options
+    detectScalping: boolean;            // Detect rapid entries/exits
+    detectLayering: boolean;             // Detect order book layering
+    sensitivityLevel: 'low' | 'medium' | 'high';
+}
+
 const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }) => {
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [pnlInput, setPnlInput] = useState('');
+    const [showSettings, setShowSettings] = useState(false);
 
-    // 🔥 HFT STATES
+    // HFT States
     const [jsonInput, setJsonInput] = useState('');
     const [hftResult, setHftResult] = useState<any[]>([]);
     const [hftError, setHftError] = useState('');
     const [underOneMinPercentage, setUnderOneMinPercentage] = useState<number>(0);
     const [payoutEligible, setPayoutEligible] = useState<boolean>(true);
+    const [filteredTrades, setFilteredTrades] = useState<any[]>([]);
+    const [stats, setStats] = useState<any>({});
+
+    // Advanced HFT Configuration
+    const [config, setConfig] = useState<HFTConfig>({
+        hftTimeWindow: 180,
+        roundTripTimeWindow: 60,
+        minTradesForHFTPattern: 3,
+        maxRoundTripPercentage: 10,
+        ignoreOrderTypes: ['limit', 'stop_loss'],
+        includeOnlySymbols: [],
+        excludeSymbols: [],
+        tradingStartHour: 0,
+        tradingEndHour: 24,
+        excludeWeekends: false,
+        detectScalping: true,
+        detectLayering: false,
+        sensitivityLevel: 'medium'
+    });
 
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
@@ -128,137 +174,419 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         };
     };
 
-    // 🔥 HFT LOGIC WITH <1 MIN TRADE CHECKER
-    const checkHFTRules = (orders: any[]) => {
-        // Filter market orders and map to trade objects
-        const trades = orders
-            .filter(o => o.order_type === "market")
-            .map(o => ({
-                time: new Date(o.created_at).getTime(),
-                timeStr: new Date(o.created_at).toLocaleString(),
-                side: o.side.toLowerCase(),
-                id: o.order_id,
-                symbol: o.symbol || 'Unknown'
-            }))
-            .sort((a, b) => a.time - b.time);
+    // Advanced Filter Application
+    const applyFilters = (orders: any[]) => {
+        return orders.filter(order => {
+            // Filter by order type
+            if (config.ignoreOrderTypes.includes(order.order_type)) {
+                return false;
+            }
 
-        // Rule 1: Check for HFT pattern (3+ same side trades in 3 minutes)
-        let hftViolations: any[] = [];
-        const seen = new Set();
+            // Filter by symbols
+            if (config.includeOnlySymbols.length > 0 && 
+                !config.includeOnlySymbols.includes(order.trading_pair)) {
+                return false;
+            }
+            
+            if (config.excludeSymbols.includes(order.trading_pair)) {
+                return false;
+            }
 
+            // Time filtering
+            const orderTime = new Date(order.created_at);
+            const orderHour = orderTime.getHours();
+            
+            if (orderHour < config.tradingStartHour || orderHour >= config.tradingEndHour) {
+                return false;
+            }
+
+            // Weekend filtering
+            if (config.excludeWeekends) {
+                const dayOfWeek = orderTime.getDay();
+                if (dayOfWeek === 0 || dayOfWeek === 6) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+    };
+
+    // Advanced HFT Detection with Multiple Strategies
+    const detectHFTPatterns = (trades: any[]) => {
+        const violations: any[] = [];
+        const sensitivityMultipliers = {
+            low: 1.5,
+            medium: 1,
+            high: 0.5
+        };
+
+        const multiplier = sensitivityMultipliers[config.sensitivityLevel];
+        const adjustedTimeWindow = config.hftTimeWindow * 1000 * multiplier;
+        const adjustedMinTrades = Math.floor(config.minTradesForHFTPattern / multiplier);
+
+        // Strategy 1: Time-based clustering (original)
         for (let i = 0; i < trades.length; i++) {
             let windowTrades: any[] = [];
 
             for (let j = i; j < trades.length; j++) {
                 let diff = trades[j].time - trades[i].time;
-                if (diff <= 180000) windowTrades.push(trades[j]);
+                if (diff <= adjustedTimeWindow) windowTrades.push(trades[j]);
                 else break;
             }
 
             ["buy", "sell"].forEach((side) => {
                 const sameSide = windowTrades.filter(t => t.side === side);
-
-                if (sameSide.length > 3) {
-                    const key = side + sameSide[0].time + sameSide[sameSide.length - 1].time;
-
-                    if (!seen.has(key)) {
-                        seen.add(key);
-
-                        hftViolations.push({
-                            type: `${side.toUpperCase()} HFT Pattern`,
-                            count: sameSide.length,
-                            start: sameSide[0].timeStr,
-                            end: sameSide[sameSide.length - 1].timeStr,
-                            trades: sameSide
-                        });
-                    }
+                if (sameSide.length >= adjustedMinTrades) {
+                    violations.push({
+                        type: `${side.toUpperCase()} HFT Pattern`,
+                        strategy: 'time-clustering',
+                        count: sameSide.length,
+                        start: sameSide[0].timeStr,
+                        end: sameSide[sameSide.length - 1].timeStr,
+                        trades: sameSide
+                    });
                 }
             });
         }
 
-        // Rule 2: Check for trades under 1 minute
-        let underOneMinCount = 0;
-        let totalTrades = trades.length;
-
-        // Group trades by potential round trips (buy-sell pairs within 1 min)
-        for (let i = 0; i < trades.length; i++) {
-            for (let j = i + 1; j < trades.length; j++) {
-                // If it's a buy then sell (or sell then buy) within 60 seconds
-                if (trades[j].side !== trades[i].side) {
-                    const timeDiff = trades[j].time - trades[i].time;
-                    if (timeDiff <= 60000) { // 60 seconds in milliseconds
-                        underOneMinCount += 2; // Count both trades
-                        break; // Move to next i to avoid double counting
+        // Strategy 2: Scalping detection (if enabled)
+        if (config.detectScalping) {
+            for (let i = 0; i < trades.length - 1; i++) {
+                for (let j = i + 1; j < trades.length; j++) {
+                    if (trades[j].side !== trades[i].side) {
+                        const timeDiff = trades[j].time - trades[i].time;
+                        const scalpWindow = config.roundTripTimeWindow * 1000 * multiplier;
+                        
+                        if (timeDiff <= scalpWindow) {
+                            violations.push({
+                                type: 'SCALPING DETECTED',
+                                strategy: 'scalping',
+                                count: 2,
+                                start: trades[i].timeStr,
+                                end: trades[j].timeStr,
+                                trades: [trades[i], trades[j]]
+                            });
+                            break;
+                        }
                     }
                 }
             }
         }
 
-        // Calculate percentage of trades under 1 minute
-        const underOneMinPercentage = totalTrades > 0 
-            ? (underOneMinCount / totalTrades) * 100 
-            : 0;
+        // Strategy 3: Volume-based pattern detection
+        const volumeByMinute: { [key: string]: number } = {};
+        trades.forEach(trade => {
+            const minute = new Date(trade.time).toISOString().slice(0, 16);
+            volumeByMinute[minute] = (volumeByMinute[minute] || 0) + 1;
+        });
 
-        // Determine payout eligibility (reject if under 1 min trades >= 10%)
-        const isPayoutEligible = underOneMinPercentage < 10;
+        const highVolumeMinutes = Object.entries(volumeByMinute)
+            .filter(([_, count]) => count > adjustedMinTrades * 2);
 
-        return {
-            hftViolations,
-            underOneMinPercentage,
-            underOneMinCount,
-            totalTrades,
-            isPayoutEligible
-        };
+        if (highVolumeMinutes.length > 0) {
+            violations.push({
+                type: 'HIGH FREQUENCY VOLUME',
+                strategy: 'volume-based',
+                details: highVolumeMinutes.map(([minute, count]) => 
+                    `${minute}: ${count} trades`
+                )
+            });
+        }
+
+        return violations;
     };
 
+    // Calculate Trade Duration Statistics
+    const calculateTradeDurations = (trades: any[]) => {
+        const durations: number[] = [];
+        const roundTrips: any[] = [];
+
+        for (let i = 0; i < trades.length; i++) {
+            for (let j = i + 1; j < trades.length; j++) {
+                if (trades[j].side !== trades[i].side) {
+                    const duration = (trades[j].time - trades[i].time) / 1000; // in seconds
+                    
+                    if (duration <= config.roundTripTimeWindow) {
+                        durations.push(duration);
+                        roundTrips.push({
+                            entry: trades[i],
+                            exit: trades[j],
+                            duration
+                        });
+                    }
+                    break; // Match with next opposite trade
+                }
+            }
+        }
+
+        return { durations, roundTrips };
+    };
+
+    // Main HFT Check Function
     const handleCheckHFT = () => {
         try {
             setHftError('');
             const parsed = JSON.parse(jsonInput);
-            const result = checkHFTRules(parsed);
             
-            setHftResult(result.hftViolations);
-            setUnderOneMinPercentage(result.underOneMinPercentage);
-            setPayoutEligible(result.isPayoutEligible);
+            // Apply filters
+            const filtered = applyFilters(parsed);
+            setFilteredTrades(filtered);
+
+            // Extract market orders for analysis
+            const trades = filtered
+                .filter(o => o.order_type === "market")
+                .map(o => ({
+                    time: new Date(o.created_at).getTime(),
+                    timeStr: new Date(o.created_at).toLocaleString(),
+                    side: o.side.toLowerCase(),
+                    id: o.order_id,
+                    symbol: o.trading_pair,
+                    price: o.price,
+                    quantity: o.quantity
+                }))
+                .sort((a, b) => a.time - b.time);
+
+            // Detect HFT patterns
+            const violations = detectHFTPatterns(trades);
             
-        } catch {
-            setHftError('Invalid JSON ❌');
+            // Calculate trade durations
+            const { durations, roundTrips } = calculateTradeDurations(trades);
+            
+            // Calculate statistics
+            const totalTrades = trades.length;
+            const underOneMinCount = durations.length * 2; // Each round trip = 2 trades
+            const underOneMinPercentage = totalTrades > 0 
+                ? (underOneMinCount / totalTrades) * 100 
+                : 0;
+
+            // Determine payout eligibility
+            const isPayoutEligible = underOneMinPercentage < config.maxRoundTripPercentage;
+
+            // Calculate additional stats
+            const avgDuration = durations.length > 0 
+                ? durations.reduce((a, b) => a + b, 0) / durations.length 
+                : 0;
+
+            const maxDuration = durations.length > 0 ? Math.max(...durations) : 0;
+            const minDuration = durations.length > 0 ? Math.min(...durations) : 0;
+
+            setStats({
+                totalTrades,
+                filteredTrades: filtered.length,
+                originalTrades: parsed.length,
+                underOneMinCount,
+                underOneMinPercentage,
+                avgDuration: avgDuration.toFixed(1),
+                maxDuration,
+                minDuration,
+                roundTrips: roundTrips.length
+            });
+
+            setHftResult(violations);
+            setUnderOneMinPercentage(underOneMinPercentage);
+            setPayoutEligible(isPayoutEligible);
+            
+        } catch (error) {
+            setHftError('Invalid JSON ❌ ' + (error as Error).message);
             setHftResult([]);
             setUnderOneMinPercentage(0);
             setPayoutEligible(true);
+            setStats({});
         }
     };
 
     const todayStr = formatDateStr(new Date());
-    const stats = calculateStats();
-
-    // Check if payout should be rejected based on HFT rules
-    const isPayoutRejected = !payoutEligible;
+    const calendarStats = calculateStats();
 
     return (
         <CalendarWrapper>
 
-            {/* 🔥 HFT CHECKER WITH <10% UNDER 1 MIN RULE */}
+            {/* Advanced HFT Checker with Settings */}
             <div style={{
                 margin: '16px 0',
                 padding: '16px',
                 background: 'rgba(255,255,255,0.05)',
                 borderRadius: '12px'
             }}>
-                <div style={{ fontWeight: 600, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span>🔍 HFT & Trade Duration Checker</span>
-                    {jsonInput && (
-                        <span style={{
-                            fontSize: '0.8rem',
-                            padding: '4px 8px',
-                            background: isPayoutRejected ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)',
-                            color: isPayoutRejected ? '#EF4444' : '#22C55E',
-                            borderRadius: '4px'
-                        }}>
-                            {isPayoutRejected ? '⛔ Payout Rejected' : '✅ Payout Eligible'}
-                        </span>
-                    )}
+                <div style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'center',
+                    marginBottom: '16px'
+                }}>
+                    <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>🔍 Advanced HFT & Trade Duration Analyzer</span>
+                        {jsonInput && stats.totalTrades > 0 && (
+                            <span style={{
+                                fontSize: '0.8rem',
+                                padding: '4px 8px',
+                                background: isPayoutRejected ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)',
+                                color: isPayoutRejected ? '#EF4444' : '#22C55E',
+                                borderRadius: '4px'
+                            }}>
+                                {isPayoutRejected ? '⛔ Payout Rejected' : '✅ Payout Eligible'}
+                            </span>
+                        )}
+                    </div>
+                    
+                    <button
+                        onClick={() => setShowSettings(!showSettings)}
+                        style={{
+                            padding: '6px 12px',
+                            background: showSettings ? '#2563EB' : 'rgba(255,255,255,0.1)',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                        }}
+                    >
+                        <Settings size={16} />
+                        {showSettings ? 'Hide Settings' : 'Advanced Settings'}
+                    </button>
                 </div>
+
+                {/* Advanced Settings Panel */}
+                {showSettings && (
+                    <div style={{
+                        marginBottom: '16px',
+                        padding: '16px',
+                        background: 'rgba(0,0,0,0.3)',
+                        borderRadius: '8px',
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                        gap: '16px'
+                    }}>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.85rem', color: '#888', marginBottom: '4px' }}>
+                                HFT Time Window (seconds)
+                            </label>
+                            <input
+                                type="number"
+                                value={config.hftTimeWindow}
+                                onChange={(e) => setConfig({...config, hftTimeWindow: parseInt(e.target.value)})}
+                                style={{ width: '100%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                            />
+                        </div>
+                        
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.85rem', color: '#888', marginBottom: '4px' }}>
+                                Round Trip Window (seconds)
+                            </label>
+                            <input
+                                type="number"
+                                value={config.roundTripTimeWindow}
+                                onChange={(e) => setConfig({...config, roundTripTimeWindow: parseInt(e.target.value)})}
+                                style={{ width: '100%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                            />
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.85rem', color: '#888', marginBottom: '4px' }}>
+                                Min Trades for HFT
+                            </label>
+                            <input
+                                type="number"
+                                value={config.minTradesForHFTPattern}
+                                onChange={(e) => setConfig({...config, minTradesForHFTPattern: parseInt(e.target.value)})}
+                                style={{ width: '100%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                            />
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.85rem', color: '#888', marginBottom: '4px' }}>
+                                Max Round Trip %
+                            </label>
+                            <input
+                                type="number"
+                                value={config.maxRoundTripPercentage}
+                                onChange={(e) => setConfig({...config, maxRoundTripPercentage: parseInt(e.target.value)})}
+                                style={{ width: '100%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                            />
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.85rem', color: '#888', marginBottom: '4px' }}>
+                                Sensitivity
+                            </label>
+                            <select
+                                value={config.sensitivityLevel}
+                                onChange={(e) => setConfig({...config, sensitivityLevel: e.target.value as 'low' | 'medium' | 'high'})}
+                                style={{ width: '100%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                            >
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.85rem', color: '#888', marginBottom: '4px' }}>
+                                Trading Hours
+                            </label>
+                            <div style={{ display: 'flex', gap: '4px' }}>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="23"
+                                    value={config.tradingStartHour}
+                                    onChange={(e) => setConfig({...config, tradingStartHour: parseInt(e.target.value)})}
+                                    style={{ width: '45%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                                    placeholder="Start"
+                                />
+                                <span style={{ color: '#888' }}>-</span>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="24"
+                                    value={config.tradingEndHour}
+                                    onChange={(e) => setConfig({...config, tradingEndHour: parseInt(e.target.value)})}
+                                    style={{ width: '45%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                                    placeholder="End"
+                                />
+                            </div>
+                        </div>
+
+                        <div style={{ gridColumn: 'span 2' }}>
+                            <label style={{ display: 'block', fontSize: '0.85rem', color: '#888', marginBottom: '4px' }}>
+                                Ignore Order Types (comma separated)
+                            </label>
+                            <input
+                                type="text"
+                                value={config.ignoreOrderTypes.join(', ')}
+                                onChange={(e) => setConfig({
+                                    ...config, 
+                                    ignoreOrderTypes: e.target.value.split(',').map(s => s.trim()).filter(s => s)
+                                })}
+                                style={{ width: '100%', padding: '6px', background: '#111', border: '1px solid #333', color: '#fff', borderRadius: '4px' }}
+                                placeholder="limit, stop_loss"
+                            />
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <input
+                                    type="checkbox"
+                                    checked={config.detectScalping}
+                                    onChange={(e) => setConfig({...config, detectScalping: e.target.checked})}
+                                />
+                                Detect Scalping
+                            </label>
+                            
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <input
+                                    type="checkbox"
+                                    checked={config.excludeWeekends}
+                                    onChange={(e) => setConfig({...config, excludeWeekends: e.target.checked})}
+                                />
+                                Exclude Weekends
+                            </label>
+                        </div>
+                    </div>
+                )}
 
                 <textarea
                     placeholder="Paste your orders JSON here..."
@@ -277,23 +605,77 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                     }}
                 />
 
-                <button onClick={handleCheckHFT} style={{
-                    marginTop: '10px',
-                    padding: '8px 16px',
-                    background: '#2563EB',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    fontWeight: '500'
-                }}>
-                    Check HFT & Trade Duration
-                </button>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button onClick={handleCheckHFT} style={{
+                        padding: '8px 16px',
+                        background: '#2563EB',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontWeight: '500'
+                    }}>
+                        Analyze Trades
+                    </button>
+
+                    {jsonInput && stats.originalTrades > 0 && (
+                        <button style={{
+                            padding: '8px 16px',
+                            background: 'rgba(255,255,255,0.1)',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            fontWeight: '500'
+                        }}>
+                            <Filter size={16} style={{ marginRight: '4px' }} />
+                            Filtered: {stats.filteredTrades}/{stats.originalTrades}
+                        </button>
+                    )}
+                </div>
 
                 {hftError && <div style={{ color: '#EF4444', marginTop: '8px' }}>{hftError}</div>}
 
-                {jsonInput && !hftError && (
+                {jsonInput && !hftError && stats.totalTrades > 0 && (
                     <>
+                        {/* Summary Stats */}
+                        <div style={{
+                            marginTop: '16px',
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                            gap: '12px'
+                        }}>
+                            <div style={{
+                                padding: '12px',
+                                background: 'rgba(0,0,0,0.3)',
+                                borderRadius: '8px',
+                                border: '1px solid rgba(255,255,255,0.1)'
+                            }}>
+                                <div style={{ fontSize: '0.85rem', color: '#888' }}>Total Trades</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 600 }}>{stats.totalTrades}</div>
+                            </div>
+
+                            <div style={{
+                                padding: '12px',
+                                background: 'rgba(0,0,0,0.3)',
+                                borderRadius: '8px',
+                                border: '1px solid rgba(255,255,255,0.1)'
+                            }}>
+                                <div style={{ fontSize: '0.85rem', color: '#888' }}>Round Trips</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 600 }}>{stats.roundTrips}</div>
+                            </div>
+
+                            <div style={{
+                                padding: '12px',
+                                background: 'rgba(0,0,0,0.3)',
+                                borderRadius: '8px',
+                                border: '1px solid rgba(255,255,255,0.1)'
+                            }}>
+                                <div style={{ fontSize: '0.85rem', color: '#888' }}>Avg Duration</div>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 600 }}>{stats.avgDuration}s</div>
+                            </div>
+                        </div>
+
                         {/* Under 1 Minute Trade Stats */}
                         <div style={{
                             marginTop: '16px',
@@ -303,10 +685,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             border: '1px solid rgba(255,255,255,0.1)'
                         }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                <span style={{ fontWeight: 500 }}>⏱️ Trades Under 1 Minute:</span>
+                                <span style={{ fontWeight: 500 }}>⏱️ Trades Under {config.roundTripTimeWindow}s:</span>
                                 <span style={{
                                     fontWeight: 600,
-                                    color: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444'
+                                    color: underOneMinPercentage < config.maxRoundTripPercentage ? '#22C55E' : '#EF4444'
                                 }}>
                                     {underOneMinPercentage.toFixed(2)}%
                                 </span>
@@ -323,7 +705,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                 <div style={{
                                     width: `${Math.min(underOneMinPercentage, 100)}%`,
                                     height: '100%',
-                                    background: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444',
+                                    background: underOneMinPercentage < config.maxRoundTripPercentage ? '#22C55E' : '#EF4444',
                                     transition: 'width 0.3s ease'
                                 }} />
                             </div>
@@ -334,17 +716,15 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                 display: 'flex',
                                 justifyContent: 'space-between'
                             }}>
-                                <span>Target: {'<'}10%</span>
+                                <span>Target: {'<'} {config.maxRoundTripPercentage}%</span>
                                 <span>
-                                    {underOneMinPercentage < 10 
-                                        ? '✓ Within limit' 
-                                        : '✗ Exceeds limit - Payout rejected'}
+                                    ({stats.underOneMinCount} of {stats.totalTrades} trades)
                                 </span>
                             </div>
                         </div>
 
                         {/* Payout Status */}
-                        {isPayoutRejected && (
+                        {!payoutEligible && (
                             <div style={{
                                 marginTop: '12px',
                                 padding: '12px',
@@ -355,7 +735,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                 fontWeight: 500,
                                 textAlign: 'center'
                             }}>
-                                ⛔ PAYOUT REJECTED: {underOneMinPercentage.toFixed(2)}% of trades under 1 minute exceeds 10% limit
+                                ⛔ PAYOUT REJECTED: {underOneMinPercentage.toFixed(2)}% of trades under {config.roundTripTimeWindow}s exceeds {config.maxRoundTripPercentage}% limit
                             </div>
                         )}
 
@@ -375,26 +755,47 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                         border: '1px solid #EF4444'
                                     }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                            <div><b>{v.type}</b> ({v.count} trades in 3 min)</div>
+                                            <div><b>{v.type}</b></div>
+                                            <div style={{ fontSize: '0.8rem', color: '#888' }}>{v.strategy}</div>
                                         </div>
-                                        <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
-                                            {v.start} → {v.end}
-                                        </div>
-                                        <details style={{ marginTop: '8px' }}>
-                                            <summary style={{ fontSize: '0.85rem', cursor: 'pointer', color: '#888' }}>
-                                                View trade details
-                                            </summary>
-                                            <div style={{ marginTop: '8px', fontSize: '0.8rem' }}>
-                                                {v.trades.map((t: any, idx: number) => (
-                                                    <div key={idx} style={{ 
-                                                        padding: '4px 0',
-                                                        borderBottom: idx < v.trades.length - 1 ? '1px solid #333' : 'none'
-                                                    }}>
-                                                        ID: {t.id} | {t.side.toUpperCase()} | {t.symbol} | {t.timeStr}
-                                                    </div>
+                                        
+                                        {v.count && (
+                                            <div style={{ fontSize: '0.9rem', marginTop: '4px' }}>
+                                                {v.count} trades detected
+                                            </div>
+                                        )}
+                                        
+                                        {v.start && v.end && (
+                                            <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
+                                                {v.start} → {v.end}
+                                            </div>
+                                        )}
+                                        
+                                        {v.details && (
+                                            <div style={{ marginTop: '8px', fontSize: '0.85rem' }}>
+                                                {v.details.map((d: string, idx: number) => (
+                                                    <div key={idx} style={{ color: '#A1A1AA' }}>{d}</div>
                                                 ))}
                                             </div>
-                                        </details>
+                                        )}
+                                        
+                                        {v.trades && (
+                                            <details style={{ marginTop: '8px' }}>
+                                                <summary style={{ fontSize: '0.85rem', cursor: 'pointer', color: '#888' }}>
+                                                    View {v.trades.length} trade details
+                                                </summary>
+                                                <div style={{ marginTop: '8px', fontSize: '0.8rem' }}>
+                                                    {v.trades.map((t: any, idx: number) => (
+                                                        <div key={idx} style={{ 
+                                                            padding: '4px 0',
+                                                            borderBottom: idx < v.trades.length - 1 ? '1px solid #333' : 'none'
+                                                        }}>
+                                                            ID: {t.id} | {t.side.toUpperCase()} | {t.symbol} | ${t.price?.toFixed(2)} | {t.timeStr}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </details>
+                                        )}
                                     </div>
                                 ))}
                             </div>
@@ -409,14 +810,14 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                 borderRadius: '6px',
                                 textAlign: 'center'
                             }}>
-                                ✅ No HFT Pattern Violations
+                                ✅ No HFT Pattern Violations Detected
                             </div>
                         )}
                     </>
                 )}
             </div>
 
-            {/* 🔥 ORIGINAL UI */}
+            {/* Calendar Header */}
             <CalendarHeader>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <NavButton onClick={prevMonth}><ChevronLeft size={20} /></NavButton>
@@ -432,8 +833,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 <StatsContainer>
                     <StatItem>
                         <StatLabel>Total PnL</StatLabel>
-                        <StatValue isPositive={stats.monthlyTotal >= 0}>
-                            {stats.monthlyTotal >= 0 ? '+' : ''}${Math.abs(stats.monthlyTotal).toFixed(2)}
+                        <StatValue isPositive={calendarStats.monthlyTotal >= 0}>
+                            {calendarStats.monthlyTotal >= 0 ? '+' : ''}${Math.abs(calendarStats.monthlyTotal).toFixed(2)}
                         </StatValue>
                     </StatItem>
 
@@ -441,7 +842,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
                     <StatItem>
                         <StatLabel>Traded Days</StatLabel>
-                        <StatValue>{stats.monthlyDays}</StatValue>
+                        <StatValue>{calendarStats.monthlyDays}</StatValue>
                     </StatItem>
                 </StatsContainer>
             </CalendarHeader>
@@ -450,13 +851,13 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 <StatItem>
                     <StatLabel><Target size={14} /> Consistency %</StatLabel>
                     <StatValue>
-                        {stats.consistency.toFixed(1)}%
+                        {calendarStats.consistency.toFixed(1)}%
                         <span style={{
                             fontSize: '0.8rem',
-                            color: stats.consistency <= 15 ? '#22C55E' : '#EF4444',
+                            color: calendarStats.consistency <= 15 ? '#22C55E' : '#EF4444',
                             marginLeft: '8px'
                         }}>
-                            {stats.consistency <= 15 ? '(Pass)' : '(Target: <15%)'}
+                            {calendarStats.consistency <= 15 ? '(Pass)' : '(Target: <15%)'}
                         </span>
                     </StatValue>
                 </StatItem>
@@ -464,15 +865,15 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 <StatItem>
                     <StatLabel><TrendingUp size={14} /> Min. Profit for Withdrawal</StatLabel>
                     <StatValue>
-                        ${stats.requiredProfit.toFixed(2)}
+                        ${calendarStats.requiredProfit.toFixed(2)}
                         <span style={{ fontSize: '0.8rem', color: '#A1A1AA', marginLeft: '8px' }}>
-                            Ref: ${stats.highestProfitDay.toFixed(0)}
+                            Ref: ${calendarStats.highestProfitDay.toFixed(0)}
                         </span>
                     </StatValue>
                 </StatItem>
             </ConsistencyStats>
 
-            {/* CALENDAR SAME AS BEFORE */}
+            {/* Calendar Grid */}
             <CalendarGrid>
                 {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => (
                     <DayHeader key={day}>{day}</DayHeader>
@@ -498,7 +899,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 })}
             </CalendarGrid>
 
-            {/* DIALOG SAME */}
+            {/* Dialog */}
             {isDialogOpen && (
                 <DialogOverlay onClick={() => setIsDialogOpen(false)}>
                     <Dialog onClick={e => e.stopPropagation()}>
