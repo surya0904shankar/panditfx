@@ -508,7 +508,9 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                                                 {trade.side}
                                                             </span>
                                                         </td>
-                                                        <td style={{ padding: '8px' }}>{trade.quantity.toFixed(2)}</td>
+                                                        <td style={{ padding: '8px' }}>
+  {(trade.quantity * 0.01).toFixed(2)}
+</td>
                                                         <td style={{ padding: '8px' }}>${trade.entryPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px' }}>${trade.exitPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
