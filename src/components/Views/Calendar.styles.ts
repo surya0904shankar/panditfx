@@ -91,8 +91,8 @@ export const DayHeader = styled.div`
   letter-spacing: 0.05em;
 `;
 
-export const DayCell = styled.div<{ isToday?: boolean; hasPnL?: boolean; isProfit?: boolean }>`
-  background: ${props => props.isToday ? 'rgba(255, 255, 255, 0.08)' : 'rgba(18, 18, 18, 0.6)'};
+export const DayCell = styled.div<{ $isToday?: boolean; $hasPnL?: boolean; $isProfit?: boolean }>`
+  background: ${props => props.$isToday ? 'rgba(255, 255, 255, 0.08)' : 'rgba(18, 18, 18, 0.6)'};
   min-height: 100px;
   padding: 12px;
   display: flex;
@@ -100,7 +100,7 @@ export const DayCell = styled.div<{ isToday?: boolean; hasPnL?: boolean; isProfi
   justify-content: space-between;
   cursor: pointer;
   transition: all 0.2s ease;
-  border: ${props => props.isToday ? '1px solid rgba(255, 255, 255, 0.2)' : '1px solid transparent'};
+  border: ${props => props.$isToday ? '1px solid rgba(255, 255, 255, 0.2)' : '1px solid transparent'};
 
   &:hover {
     background: rgba(255, 255, 255, 0.05);
@@ -112,17 +112,17 @@ export const DayCell = styled.div<{ isToday?: boolean; hasPnL?: boolean; isProfi
   }
 `;
 
-export const DayNumber = styled.span<{ isToday?: boolean }>`
+export const DayNumber = styled.span<{ $isToday?: boolean }>`
   font-size: 1rem;
-  font-weight: ${props => props.isToday ? '700' : '500'};
-  color: ${props => props.isToday ? theme.colors.primary : theme.colors.text.secondary};
+  font-weight: ${props => props.$isToday ? '700' : '500'};
+  color: ${props => props.$isToday ? theme.colors.primary : theme.colors.text.secondary};
 `;
 
-export const PnLAmount = styled.div<{ isProfit?: boolean }>`
+export const PnLAmount = styled.div<{ $isProfit?: boolean }>`
   font-size: 0.9rem;
   font-weight: 700;
   text-align: right;
-  color: ${props => props.isProfit ? theme.colors.success : theme.colors.danger};
+  color: ${props => props.$isProfit ? theme.colors.success : theme.colors.danger};
 `;
 
 export const StatsContainer = styled.div`
@@ -148,13 +148,13 @@ export const StatLabel = styled.span`
   letter-spacing: 0.05em;
 `;
 
-export const StatValue = styled.span<{ isPositive?: boolean; isWarning?: boolean }>`
+export const StatValue = styled.span<{ $isPositive?: boolean; $isWarning?: boolean }>`
   font-size: 1.1rem;
   font-weight: 700;
   color: ${props =>
-    props.isWarning ? theme.colors.danger :
-      (props.isPositive === undefined ? theme.colors.text.primary :
-        (props.isPositive ? theme.colors.success : theme.colors.danger))};
+    props.$isWarning ? theme.colors.danger :
+      (props.$isPositive === undefined ? theme.colors.text.primary :
+        (props.$isPositive ? theme.colors.success : theme.colors.danger))};
 `;
 
 export const ConsistencyStats = styled.div`
