@@ -90,15 +90,15 @@ export const ViewToggle = styled.div`
   ${theme.blur}
 `;
 
-export const ToggleButton = styled.button<{ active?: boolean }>`
+export const ToggleButton = styled.button<{ $active?: boolean }>`
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
   border: none;
   border-radius: ${theme.radius.sm};
-  background: ${props => props.active ? 'rgba(255, 255, 255, 0.1)' : 'transparent'};
-  color: ${props => props.active ? theme.colors.text.primary : theme.colors.text.secondary};
+  background: ${props => props.$active ? 'rgba(255, 255, 255, 0.1)' : 'transparent'};
+  color: ${props => props.$active ? theme.colors.text.primary : theme.colors.text.secondary};
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -107,7 +107,7 @@ export const ToggleButton = styled.button<{ active?: boolean }>`
   
   &:hover {
     color: ${theme.colors.text.primary};
-    background: ${props => props.active ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)'};
+    background: ${props => props.$active ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)'};
   }
 
   @media (max-width: 768px) {
