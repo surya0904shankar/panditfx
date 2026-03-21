@@ -30,21 +30,21 @@ const Header: React.FC<HeaderProps> = ({ viewMode, setViewMode, openDialog, onOp
             <ControlsContainer>
                 <ViewToggle>
                     <ToggleButton
-                        active={viewMode === 'table'}
+                        $active={viewMode === 'table'}
                         onClick={() => setViewMode('table')}
                     >
                         <Grid size={18} />
                         <span>Dashboard</span>
                     </ToggleButton>
                     <ToggleButton
-                        active={viewMode === 'post'}
+                        $active={viewMode === 'post'}
                         onClick={() => setViewMode('post')}
                     >
                         <List size={18} />
                         <span>Journal</span>
                     </ToggleButton>
                     <ToggleButton
-                        active={viewMode === 'calendar'}
+                        $active={viewMode === 'calendar'}
                         onClick={() => setViewMode('calendar')}
                     >
                         <Calendar size={18} />
