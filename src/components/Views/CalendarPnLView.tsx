@@ -111,7 +111,6 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
         const allDays = Object.values(pnlData);
         const totalProfit = allDays
-            .filter(day => day.pnl > 0)
             .reduce((sum, day) => sum + day.pnl, 0);
 
         const pnls = allDays.map(day => day.pnl);
@@ -119,7 +118,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
         const consistency = totalProfit > 0 ? (highestProfitDay / totalProfit) * 100 : 0;
         const requiredProfit = highestProfitDay / 0.15;
-
+        
         return {
             monthlyTotal: totalMonthlyPnL,
             monthlyDays: monthlyDaysCount,
