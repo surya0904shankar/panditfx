@@ -118,7 +118,12 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
         const consistency = totalProfit > 0 ? (highestProfitDay / totalProfit) * 100 : 0;
         const requiredProfit = highestProfitDay / 0.15;
-
+        console.log(requiredProfit, "requiredProfit")
+        console.log(highestProfitDay, "highestProfitDay")
+        console.log(totalProfit, "totalProfit")
+        console.log(consistency, "consistency")
+        console.log(monthlyDaysCount, "monthlyDaysCount")
+        console.log(totalMonthlyPnL, "totalMonthlyPnL")
         return {
             monthlyTotal: totalMonthlyPnL,
             monthlyDays: monthlyDaysCount,
