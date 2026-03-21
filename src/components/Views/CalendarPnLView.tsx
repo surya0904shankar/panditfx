@@ -243,7 +243,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         }
 
         // Count trades under 1 minute
-        const underOneMinTrades = completedTrades.filter(t => Math.abs(t.durationSeconds) <= 60);
+        const underOneMinTrades = completedTrades.filter(t => Math.abs(t.durationSeconds) <= 61);
         const underOneMinCount = underOneMinTrades.length;
         const totalTrades = completedTrades.length;
 
@@ -257,8 +257,6 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         const entries = filledOrders.filter(o => o.order_type === "market");
         let hftViolations: any[] = [];
         const seen = new Set();
-        // Track end time of last flagged violation per "side_symbol" to avoid duplicate overlapping windows
-        const lastViolationEnd: Record<string, number> = {};
 
         for (let i = 0; i < entries.length; i++) {
             let windowTrades: any[] = [];
@@ -269,42 +267,29 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 else break;
             }
 
-            const symbols = [...new Set(windowTrades.map(t => t.symbol))];
-            symbols.forEach((symbol) => {
-                ["buy", "sell"].forEach((side) => {
-                    const sameSide = windowTrades.filter(t => t.side === side && t.symbol === symbol);
+            ["buy", "sell"].forEach((side) => {
+                const sameSide = windowTrades.filter(t => t.side === side);
 
-                    if (sameSide.length > 3) {
-                        const startTime = sameSide[0].time;
-                        const endTime = sameSide[sameSide.length - 1].time;
-                        const trackKey = `${side}_${symbol}`;
+                if (sameSide.length > 3) {
+                    const key = side + sameSide[0].time + sameSide[sameSide.length - 1].time;
 
-                        // Skip if this window starts inside an already-flagged violation window (it's a subset/overlap)
-                        if (lastViolationEnd[trackKey] && startTime < lastViolationEnd[trackKey]) {
-                            return;
-                        }
-
-                        const key = side + symbol + startTime + endTime;
-                        if (!seen.has(key)) {
-                            seen.add(key);
-                            lastViolationEnd[trackKey] = endTime;
-                            hftViolations.push({
-                                type: `${side.toUpperCase()} HFT Pattern on ${symbol}`,
-                                count: sameSide.length,
-                                start: sameSide[0].timeStr,
-                                end: sameSide[sameSide.length - 1].timeStr,
-                                trades: sameSide.map(t => ({
-                                    id: t.id,
-                                    side: t.side,
-                                    symbol: t.symbol,
-                                    time: t.timeStr,
-                                    price: t.price,
-                                    quantity: t.quantity
-                                }))
-                            });
-                        }
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        hftViolations.push({
+                            type: `${side.toUpperCase()} HFT Pattern`,
+                            count: sameSide.length,
+                            start: sameSide[0].timeStr,
+                            end: sameSide[sameSide.length - 1].timeStr,
+                            trades: sameSide.map(t => ({
+                                id: t.id,
+                                side: t.side,
+                                time: t.timeStr,
+                                price: t.price,
+                                quantity: t.quantity
+                            }))
+                        });
                     }
-                });
+                }
             });
         }
 
@@ -358,23 +343,20 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 background: 'rgba(255,255,255,0.05)',
                 borderRadius: '12px'
             }}>
-                <div style={{ fontWeight: 700, fontSize: '1rem', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span>⚠️ Toxic Trading Behaviour & HFT Checker</span>
+                <div style={{ fontWeight: 600, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>🔍 HFT & Trade Duration Checker (Fixed)</span>
                     {jsonInput && stats.totalTrades > 0 && (
                         <span style={{
                             fontSize: '0.8rem',
-                            padding: '4px 10px',
+                            padding: '4px 8px',
                             background: !payoutEligible ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)',
                             color: !payoutEligible ? '#EF4444' : '#22C55E',
-                            borderRadius: '4px',
-                            fontWeight: 600
+                            borderRadius: '4px'
                         }}>
-                            {!payoutEligible ? '⛔ Payout Will Be Rejected' : '✅ Eligible to Request Payout'}
+                            {!payoutEligible ? '⛔ Payout Rejected' : '✅ Payout Eligible'}
                         </span>
                     )}
                 </div>
-
-
 
                 <textarea
                     placeholder="Paste your orders JSON here..."
@@ -419,17 +401,12 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             border: '1px solid rgba(255,255,255,0.1)'
                         }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                <span style={{ fontWeight: 500 }}>⏱️ Trades Closed Under 1 Minute
-                                    <span style={{ fontWeight: 400, fontSize: '0.8rem', color: '#9CA3AF', marginLeft: '6px' }}>(Payout target: &lt;10%)</span>
-                                </span>
+                                <span style={{ fontWeight: 500 }}>⏱️ Trades Under 1 Minute:</span>
                                 <span style={{
-                                    fontWeight: 700,
+                                    fontWeight: 600,
                                     color: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444'
                                 }}>
                                     {underOneMinPercentage.toFixed(2)}%
-                                    <span style={{ fontSize: '0.75rem', marginLeft: '4px' }}>
-                                        {underOneMinPercentage < 10 ? '✓ Pass' : '✗ Fail'}
-                                    </span>
                                 </span>
                             </div>
 
@@ -450,28 +427,16 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             </div>
 
                             <div style={{
-                                fontSize: '0.85rem',
-                                marginBottom: '16px',
-                                padding: '8px 10px',
-                                borderRadius: '6px',
-                                background: underOneMinPercentage < 10
-                                    ? 'rgba(34,197,94,0.08)'
-                                    : 'rgba(239,68,68,0.08)',
-                                border: `1px solid ${underOneMinPercentage < 10 ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.25)'}`
+                                fontSize: '0.9rem',
+                                color: '#A1A1AA',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                marginBottom: '16px'
                             }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
-                                    <span style={{ color: '#A1A1AA' }}>Under-1-min trades:</span>
-                                    <span style={{ fontWeight: 600 }}>{stats.underOneMinCount} of {stats.totalTrades}</span>
-                                </div>
-                                {underOneMinPercentage < 10 ? (
-                                    <div style={{ color: '#22C55E', fontWeight: 600, textAlign: 'center', marginTop: '4px' }}>
-                                        ✅ Already below 10% — you can request a payout
-                                    </div>
-                                ) : (
-                                    <div style={{ color: '#EF4444', fontWeight: 600, textAlign: 'center', marginTop: '4px' }}>
-                                        📊 Need <strong style={{ fontSize: '1rem' }}>{Math.ceil(stats.underOneMinCount * 10 - stats.totalTrades)}</strong> more trades (over 1 min) to drop below 10%
-                                    </div>
-                                )}
+                                <span>Target: {'<'}10%</span>
+                                <span>
+                                    {stats.underOneMinCount} of {stats.totalTrades} trades
+                                </span>
                             </div>
 
                             {/* Under 1 Minute Trade Details Table */}
@@ -544,8 +509,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                                             </span>
                                                         </td>
                                                         <td style={{ padding: '8px' }}>
-  {(trade.quantity * 0.01).toFixed(2)}
-</td>
+                                                            {(trade.quantity * 0.01).toFixed(2)}
+                                                        </td>
                                                         <td style={{ padding: '8px' }}>${trade.entryPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px' }}>${trade.exitPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
