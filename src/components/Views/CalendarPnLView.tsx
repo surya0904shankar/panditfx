@@ -118,7 +118,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
         const consistency = totalProfit > 0 ? (highestProfitDay / totalProfit) * 100 : 0;
         const requiredProfit = highestProfitDay / 0.15;
-        
+
         return {
             monthlyTotal: totalMonthlyPnL,
             monthlyDays: monthlyDaysCount,
@@ -128,234 +128,234 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         };
     };
 
-    // FIXED HFT DETECTION - Group by symbol and side, any filled order, sliding window with ID‑based deduplication
-// FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
-const checkHFTRules = (orders: any[]) => {
-    // Step 1: Get ALL filled orders with CORRECT execution timestamps
-    // Use updated_at for execution time (especially important for stop loss fills)
-    const filledOrders = orders
-        .filter(o => o.status === "filled")
-        .map(o => ({
-            // CRITICAL FIX: Use updated_at for actual execution/fill time
-            time: new Date(o.updated_at).getTime(),
-            timeStr: new Date(o.updated_at).toLocaleString(),
-            createdTime: new Date(o.created_at).getTime(),
-            createdTimeStr: new Date(o.created_at).toLocaleString(),
-            side: o.side.toLowerCase(),
-            id: o.order_id,
-            symbol: o.trading_pair,  // Trading pair/symbol
-            quantity: parseFloat(o.quantity),
-            price: parseFloat(o.price),
-            order_type: o.order_type
-        }))
-        .sort((a, b) => a.time - b.time);
+    // FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
+    // FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
+    const checkHFTRules = (orders: any[]) => {
+        // Step 1: Get ALL filled orders with CORRECT execution timestamps
+        // Use updated_at for execution time (especially important for stop loss fills)
+        const filledOrders = orders
+            .filter(o => o.status === "filled")
+            .map(o => ({
+                // CRITICAL FIX: Use updated_at for actual execution/fill time
+                time: new Date(o.updated_at).getTime(),
+                timeStr: new Date(o.updated_at).toLocaleString(),
+                createdTime: new Date(o.created_at).getTime(),
+                createdTimeStr: new Date(o.created_at).toLocaleString(),
+                side: o.side.toLowerCase(),
+                id: o.order_id,
+                symbol: o.trading_pair,  // Trading pair/symbol
+                quantity: parseFloat(o.quantity),
+                price: parseFloat(o.price),
+                order_type: o.order_type
+            }))
+            .sort((a, b) => a.time - b.time);
 
-    console.log(`Found ${filledOrders.length} filled orders`);
+        console.log(`Found ${filledOrders.length} filled orders`);
 
-    // Step 2: Match entries with exits
-    const completedTrades: any[] = [];
-    const usedOrders = new Set();
+        // Step 2: Match entries with exits
+        const completedTrades: any[] = [];
+        const usedOrders = new Set();
 
-    // Primary matching: sequential market entry -> exit
-    for (let i = 0; i < filledOrders.length; i++) {
-        const entry = filledOrders[i];
+        // Primary matching: sequential market entry -> exit
+        for (let i = 0; i < filledOrders.length; i++) {
+            const entry = filledOrders[i];
 
-        if (usedOrders.has(entry.id)) continue;
-        if (entry.order_type !== "market") continue;
+            if (usedOrders.has(entry.id)) continue;
+            if (entry.order_type !== "market") continue;
 
-        // Find matching exit (opposite side, similar quantity)
-        for (let j = i + 1; j < filledOrders.length; j++) {
-            const exit = filledOrders[j];
+            // Find matching exit (opposite side, similar quantity)
+            for (let j = i + 1; j < filledOrders.length; j++) {
+                const exit = filledOrders[j];
 
-            if (usedOrders.has(exit.id)) continue;
-            if (exit.side === entry.side) continue;
-            
-            // Must be same trading pair
-            if (exit.symbol !== entry.symbol) continue;
-            
-            // Allow quantity tolerance (0.1 units)
-            if (Math.abs(exit.quantity - entry.quantity) > 0.1) continue;
+                if (usedOrders.has(exit.id)) continue;
+                if (exit.side === entry.side) continue;
 
-            const durationSeconds = (exit.time - entry.time) / 1000;
+                // Must be same trading pair
+                if (exit.symbol !== entry.symbol) continue;
 
-            completedTrades.push({
-                entryTime: entry.timeStr,
-                entryCreatedTime: entry.createdTimeStr,
-                exitTime: exit.timeStr,
-                exitCreatedTime: exit.createdTimeStr,
-                entryId: entry.id,
-                exitId: exit.id,
-                side: entry.side.toUpperCase(),
-                symbol: entry.symbol,
-                quantity: entry.quantity,
-                entryPrice: entry.price,
-                exitPrice: exit.price,
-                pnl: entry.side === 'buy'
-                    ? (exit.price - entry.price) * entry.quantity
-                    : (entry.price - exit.price) * entry.quantity,
-                durationSeconds: durationSeconds,
-                durationFormatted: formatDuration(durationSeconds),
-                entryType: entry.order_type,
-                exitType: exit.order_type
-            });
+                // Allow quantity tolerance (0.1 units)
+                if (Math.abs(exit.quantity - entry.quantity) > 0.1) continue;
 
-            usedOrders.add(entry.id);
-            usedOrders.add(exit.id);
-            break;
-        }
-    }
-
-    // Fallback matching for any remaining trades
-    if (completedTrades.length === 0) {
-        const entries = filledOrders.filter(o => o.order_type === "market");
-        const exits = filledOrders.filter(o => o.order_type !== "market" && !usedOrders.has(o.id));
-
-        entries.forEach(entry => {
-            if (usedOrders.has(entry.id)) return;
-            
-            const possibleExits = exits
-                .filter(e => !usedOrders.has(e.id) && e.side !== entry.side && e.symbol === entry.symbol)
-                .map(e => ({
-                    ...e,
-                    timeDiff: Math.abs(e.time - entry.time)
-                }))
-                .sort((a, b) => a.timeDiff - b.timeDiff);
-
-            if (possibleExits.length > 0) {
-                const bestMatch = possibleExits[0];
-                const durationSeconds = (bestMatch.time - entry.time) / 1000;
+                const durationSeconds = (exit.time - entry.time) / 1000;
 
                 completedTrades.push({
                     entryTime: entry.timeStr,
                     entryCreatedTime: entry.createdTimeStr,
-                    exitTime: bestMatch.timeStr,
-                    exitCreatedTime: bestMatch.createdTimeStr,
+                    exitTime: exit.timeStr,
+                    exitCreatedTime: exit.createdTimeStr,
                     entryId: entry.id,
-                    exitId: bestMatch.id,
+                    exitId: exit.id,
                     side: entry.side.toUpperCase(),
                     symbol: entry.symbol,
                     quantity: entry.quantity,
                     entryPrice: entry.price,
-                    exitPrice: bestMatch.price,
+                    exitPrice: exit.price,
                     pnl: entry.side === 'buy'
-                        ? (bestMatch.price - entry.price) * entry.quantity
-                        : (entry.price - bestMatch.price) * entry.quantity,
+                        ? (exit.price - entry.price) * entry.quantity
+                        : (entry.price - exit.price) * entry.quantity,
                     durationSeconds: durationSeconds,
                     durationFormatted: formatDuration(durationSeconds),
                     entryType: entry.order_type,
-                    exitType: bestMatch.order_type
+                    exitType: exit.order_type
                 });
 
                 usedOrders.add(entry.id);
-                usedOrders.add(bestMatch.id);
+                usedOrders.add(exit.id);
+                break;
             }
-        });
-    }
-
-    // Count trades under 1 minute (using actual execution times)
-    const underOneMinTrades = completedTrades.filter(t => Math.abs(t.durationSeconds) <= 60);
-    const underOneMinCount = underOneMinTrades.length;
-    const totalTrades = completedTrades.length;
-    const underOneMinPercentage = totalTrades > 0
-        ? (underOneMinCount / totalTrades) * 100
-        : 0;
-    
-    const isPayoutEligible = underOneMinPercentage < 10;
-
-    // Step 3: HFT Pattern Detection - GROUP BY SYMBOL
-    // CRITICAL FIX: Analyze each trading pair separately
-    const hftViolations: any[] = [];
-    
-    // Group entries by trading pair
-    const entriesBySymbol = new Map<string, any[]>();
-    filledOrders.filter(o => o.order_type === "market").forEach(entry => {
-        if (!entriesBySymbol.has(entry.symbol)) {
-            entriesBySymbol.set(entry.symbol, []);
         }
-        entriesBySymbol.get(entry.symbol)!.push(entry);
-    });
 
-    // Analyze each symbol independently
-    for (const [symbol, entries] of entriesBySymbol.entries()) {
-        const seen = new Set();
-        
-        for (let i = 0; i < entries.length; i++) {
-            let windowTrades: any[] = [];
+        // Fallback matching for any remaining trades
+        if (completedTrades.length === 0) {
+            const entries = filledOrders.filter(o => o.order_type === "market");
+            const exits = filledOrders.filter(o => o.order_type !== "market" && !usedOrders.has(o.id));
 
-            for (let j = i; j < entries.length; j++) {
-                let diff = entries[j].time - entries[i].time;
-                if (diff <= 180000) windowTrades.push(entries[j]); // 3 minutes window
-                else break;
-            }
+            entries.forEach(entry => {
+                if (usedOrders.has(entry.id)) return;
 
-            ["buy", "sell"].forEach((side) => {
-                const sameSide = windowTrades.filter(t => t.side === side);
+                const possibleExits = exits
+                    .filter(e => !usedOrders.has(e.id) && e.side !== entry.side && e.symbol === entry.symbol)
+                    .map(e => ({
+                        ...e,
+                        timeDiff: Math.abs(e.time - entry.time)
+                    }))
+                    .sort((a, b) => a.timeDiff - b.timeDiff);
 
-                if (sameSide.length > 3) {
-                    const key = `${symbol}_${side}_${sameSide[0].time}_${sameSide[sameSide.length - 1].time}`;
+                if (possibleExits.length > 0) {
+                    const bestMatch = possibleExits[0];
+                    const durationSeconds = (bestMatch.time - entry.time) / 1000;
 
-                    if (!seen.has(key)) {
-                        seen.add(key);
-                        hftViolations.push({
-                            symbol: symbol,
-                            type: `${side.toUpperCase()} HFT Pattern`,
-                            count: sameSide.length,
-                            start: sameSide[0].timeStr,
-                            end: sameSide[sameSide.length - 1].timeStr,
-                            trades: sameSide.map(t => ({
-                                id: t.id,
-                                side: t.side,
-                                time: t.timeStr,
-                                price: t.price,
-                                quantity: t.quantity
-                            }))
-                        });
-                    }
+                    completedTrades.push({
+                        entryTime: entry.timeStr,
+                        entryCreatedTime: entry.createdTimeStr,
+                        exitTime: bestMatch.timeStr,
+                        exitCreatedTime: bestMatch.createdTimeStr,
+                        entryId: entry.id,
+                        exitId: bestMatch.id,
+                        side: entry.side.toUpperCase(),
+                        symbol: entry.symbol,
+                        quantity: entry.quantity,
+                        entryPrice: entry.price,
+                        exitPrice: bestMatch.price,
+                        pnl: entry.side === 'buy'
+                            ? (bestMatch.price - entry.price) * entry.quantity
+                            : (entry.price - bestMatch.price) * entry.quantity,
+                        durationSeconds: durationSeconds,
+                        durationFormatted: formatDuration(durationSeconds),
+                        entryType: entry.order_type,
+                        exitType: bestMatch.order_type
+                    });
+
+                    usedOrders.add(entry.id);
+                    usedOrders.add(bestMatch.id);
                 }
             });
         }
-    }
 
-    // Log summary
-    console.log(`\n=== HFT Detection Results ===`);
-    console.log(`Total completed trades: ${totalTrades}`);
-    console.log(`Trades under 1 minute: ${underOneMinCount}`);
-    console.log(`Under 1 minute percentage: ${underOneMinPercentage.toFixed(2)}%`);
-    console.log(`Payout eligible: ${isPayoutEligible}`);
-    console.log(`HFT violations found: ${hftViolations.length}`);
-    
-    if (hftViolations.length > 0) {
-        console.log(`\n=== HFT Violations by Symbol ===`);
-        const violationsBySymbol = new Map<string, number>();
-        hftViolations.forEach(v => {
-            violationsBySymbol.set(v.symbol, (violationsBySymbol.get(v.symbol) || 0) + 1);
-        });
-        violationsBySymbol.forEach((count, symbol) => {
-            console.log(`  ${symbol}: ${count} violation(s)`);
-        });
-    }
+        // Count trades under 1 minute (using actual execution times)
+        const underOneMinTrades = completedTrades.filter(t => Math.abs(t.durationSeconds) <= 60);
+        const underOneMinCount = underOneMinTrades.length;
+        const totalTrades = completedTrades.length;
+        const underOneMinPercentage = totalTrades > 0
+            ? (underOneMinCount / totalTrades) * 100
+            : 0;
 
-    return {
-        hftViolations,
-        underOneMinPercentage,
-        underOneMinCount,
-        totalTrades,
-        isPayoutEligible,
-        completedTrades,
-        underOneMinTrades
+        const isPayoutEligible = underOneMinPercentage < 10;
+
+        // Step 3: HFT Pattern Detection - GROUP BY SYMBOL
+        // CRITICAL FIX: Analyze each trading pair separately
+        const hftViolations: any[] = [];
+
+        // Group entries by trading pair
+        const entriesBySymbol = new Map<string, any[]>();
+        filledOrders.filter(o => o.order_type === "market").forEach(entry => {
+            if (!entriesBySymbol.has(entry.symbol)) {
+                entriesBySymbol.set(entry.symbol, []);
+            }
+            entriesBySymbol.get(entry.symbol)!.push(entry);
+        });
+
+        // Analyze each symbol independently
+        for (const [symbol, entries] of entriesBySymbol.entries()) {
+            const seen = new Set();
+
+            for (let i = 0; i < entries.length; i++) {
+                let windowTrades: any[] = [];
+
+                for (let j = i; j < entries.length; j++) {
+                    let diff = entries[j].time - entries[i].time;
+                    if (diff <= 180000) windowTrades.push(entries[j]); // 3 minutes window
+                    else break;
+                }
+
+                ["buy", "sell"].forEach((side) => {
+                    const sameSide = windowTrades.filter(t => t.side === side);
+
+                    if (sameSide.length > 3) {
+                        const key = `${symbol}_${side}_${sameSide[0].time}_${sameSide[sameSide.length - 1].time}`;
+
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            hftViolations.push({
+                                symbol: symbol,
+                                type: `${side.toUpperCase()} HFT Pattern`,
+                                count: sameSide.length,
+                                start: sameSide[0].timeStr,
+                                end: sameSide[sameSide.length - 1].timeStr,
+                                trades: sameSide.map(t => ({
+                                    id: t.id,
+                                    side: t.side,
+                                    time: t.timeStr,
+                                    price: t.price,
+                                    quantity: t.quantity
+                                }))
+                            });
+                        }
+                    }
+                });
+            }
+        }
+
+        // Log summary
+        console.log(`\n=== HFT Detection Results ===`);
+        console.log(`Total completed trades: ${totalTrades}`);
+        console.log(`Trades under 1 minute: ${underOneMinCount}`);
+        console.log(`Under 1 minute percentage: ${underOneMinPercentage.toFixed(2)}%`);
+        console.log(`Payout eligible: ${isPayoutEligible}`);
+        console.log(`HFT violations found: ${hftViolations.length}`);
+
+        if (hftViolations.length > 0) {
+            console.log(`\n=== HFT Violations by Symbol ===`);
+            const violationsBySymbol = new Map<string, number>();
+            hftViolations.forEach(v => {
+                violationsBySymbol.set(v.symbol, (violationsBySymbol.get(v.symbol) || 0) + 1);
+            });
+            violationsBySymbol.forEach((count, symbol) => {
+                console.log(`  ${symbol}: ${count} violation(s)`);
+            });
+        }
+
+        return {
+            hftViolations,
+            underOneMinPercentage,
+            underOneMinCount,
+            totalTrades,
+            isPayoutEligible,
+            completedTrades,
+            underOneMinTrades
+        };
     };
-};
 
-// Helper function to format duration nicely
-const formatDuration = (seconds: number): string => {
-    const absSeconds = Math.abs(seconds);
-    if (absSeconds < 60) {
-        return `${Math.round(seconds)}s`;
-    }
-    const minutes = Math.floor(absSeconds / 60);
-    const remainingSeconds = Math.round(absSeconds % 60);
-    return `${minutes}m ${remainingSeconds}s`;
-};
+    // Helper function to format duration nicely
+    const formatDuration = (seconds: number): string => {
+        const absSeconds = Math.abs(seconds);
+        if (absSeconds < 60) {
+            return `${Math.round(seconds)}s`;
+        }
+        const minutes = Math.floor(absSeconds / 60);
+        const remainingSeconds = Math.round(absSeconds % 60);
+        return `${minutes}m ${remainingSeconds}s`;
+    };
 
     const handleCheckHFT = () => {
         try {
@@ -533,7 +533,7 @@ const formatDuration = (seconds: number): string => {
                                                     <th style={{ padding: '8px', textAlign: 'left' }}>Exit ID</th>
                                                     <th style={{ padding: '8px', textAlign: 'left' }}>Exit Type</th>
                                                     <th style={{ padding: '8px', textAlign: 'left' }}>P&L</th>
-                                                 </tr>
+                                                </tr>
                                             </thead>
                                             <tbody>
                                                 {stats.underOneMinTrades?.map((trade: any, index: number) => (
@@ -561,9 +561,7 @@ const formatDuration = (seconds: number): string => {
                                                                 {trade.side}
                                                             </span>
                                                         </td>
-                                                        <td style={{ padding: '8px' }}>
-                                                            {(trade.quantity * 0.01).toFixed(2)}
-                                                        </td>
+                                                        <td style={{ padding: '8px' }}>{trade.quantity.toFixed(2)}</td>
                                                         <td style={{ padding: '8px' }}>${trade.entryPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px' }}>${trade.exitPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
@@ -631,7 +629,7 @@ const formatDuration = (seconds: number): string => {
                                         borderRadius: '8px',
                                         border: '1px solid #EF4444'
                                     }}>
-                                        <div><b>{v.type}</b> on <b>{v.symbol}</b> ({v.count} trades in 3 min)</div>
+                                        <div><b>{v.type}</b> ({v.count} trades in 3 min)</div>
                                         <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
                                             {v.start} → {v.end}
                                         </div>
@@ -687,7 +685,7 @@ const formatDuration = (seconds: number): string => {
                 <StatsContainer>
                     <StatItem>
                         <StatLabel>Total PnL</StatLabel>
-                        <StatValue isPositive={calendarStats.monthlyTotal >= 0}>
+                        <StatValue $isPositive={calendarStats.monthlyTotal >= 0}>
                             {calendarStats.monthlyTotal >= 0 ? '+' : ''}${Math.abs(calendarStats.monthlyTotal).toFixed(2)}
                         </StatValue>
                     </StatItem>
@@ -741,10 +739,10 @@ const formatDuration = (seconds: number): string => {
                     const isToday = dateStr === todayStr;
 
                     return (
-                        <DayCell key={index} isToday={isToday} onClick={() => handleDayClick(date)}>
-                            <DayNumber isToday={isToday}>{date.getDate()}</DayNumber>
+                        <DayCell key={index} $isToday={isToday} onClick={() => handleDayClick(date)}>
+                            <DayNumber $isToday={isToday}>{date.getDate()}</DayNumber>
                             {dayData && (
-                                <PnLAmount isProfit={dayData.pnl >= 0}>
+                                <PnLAmount $isProfit={dayData.pnl >= 0}>
                                     {dayData.pnl >= 0 ? '+' : ''}{dayData.pnl.toFixed(2)}
                                 </PnLAmount>
                             )}
