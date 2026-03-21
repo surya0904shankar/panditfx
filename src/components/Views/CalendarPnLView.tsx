@@ -129,9 +129,9 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         };
     };
 
-    // FIXED HFT DETECTION - Properly matching entries with exits
+    // FIXED HFT DETECTION - Group by symbol and side, any filled order, sliding window with ID‑based deduplication
     const checkHFTRules = (orders: any[]) => {
-        // Step 1: Get ALL filled orders (any order_type that is filled)
+        // Step 1: Get ALL filled orders (any order_type)
         const filledOrders = orders
             .filter(o => o.status === "filled")
             .map(o => ({
@@ -146,28 +146,99 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             }))
             .sort((a, b) => a.time - b.time);
 
-        // Step 2: Group by approximate time and quantity to find trade pairs
+        // Step 2: Group by symbol and side
+        const groups: Record<string, typeof filledOrders> = {};
+        for (const order of filledOrders) {
+            const key = `${order.symbol}|${order.side}`;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(order);
+        }
+
+        // Step 3: Find HFT violations (4+ orders within 3 minutes) with ID‑based deduplication
+        const hftViolations: any[] = [];
+
+        for (const [key, ordersInGroup] of Object.entries(groups)) {
+            const [symbol, side] = key.split('|');
+            const n = ordersInGroup.length;
+
+            // Collect all windows with >=4 orders within 180 seconds
+            const windows: { startIdx: number; endIdx: number; startTime: number; endTime: number; orderIds: Set<string> }[] = [];
+            for (let i = 0; i < n; i++) {
+                for (let j = i + 3; j < n; j++) {
+                    if (ordersInGroup[j].time - ordersInGroup[i].time <= 180000) {
+                        const orderIds = new Set(ordersInGroup.slice(i, j + 1).map(o => o.id));
+                        windows.push({
+                            startIdx: i,
+                            endIdx: j,
+                            startTime: ordersInGroup[i].time,
+                            endTime: ordersInGroup[j].time,
+                            orderIds
+                        });
+                    } else {
+                        break;
+                    }
+                }
+            }
+
+            // Deduplicate: keep only windows that are not a subset of a larger window (by order IDs)
+            // Sort by window size descending (largest first)
+            windows.sort((a, b) => (b.endIdx - b.startIdx) - (a.endIdx - a.startIdx));
+
+            const uniqueWindows: typeof windows = [];
+            for (const win of windows) {
+                let isSubset = false;
+                for (const existing of uniqueWindows) {
+                    // Check if win's order IDs are all in existing's order IDs
+                    let allIn = true;
+                    for (const id of win.orderIds) {
+                        if (!existing.orderIds.has(id)) {
+                            allIn = false;
+                            break;
+                        }
+                    }
+                    if (allIn) {
+                        isSubset = true;
+                        break;
+                    }
+                }
+                if (!isSubset) {
+                    uniqueWindows.push(win);
+                }
+            }
+
+            // Create violation objects for each unique window
+            for (const win of uniqueWindows) {
+                const windowOrders = ordersInGroup.slice(win.startIdx, win.endIdx + 1);
+                hftViolations.push({
+                    type: `${side.toUpperCase()} HFT Pattern`,
+                    symbol,
+                    count: windowOrders.length,
+                    start: windowOrders[0].timeStr,
+                    end: windowOrders[windowOrders.length - 1].timeStr,
+                    trades: windowOrders.map(t => ({
+                        id: t.id,
+                        side: t.side,
+                        time: t.timeStr,
+                        price: t.price,
+                        quantity: t.quantity,
+                        symbol: t.symbol
+                    }))
+                });
+            }
+        }
+
+        // Step 4: Trade matching for under-1-minute detection (unchanged)
         const completedTrades: any[] = [];
         const usedOrders = new Set();
 
-        // Sort by time
         for (let i = 0; i < filledOrders.length; i++) {
             const entry = filledOrders[i];
-
-            // Skip if already used
             if (usedOrders.has(entry.id)) continue;
-
-            // Only consider market orders as entries
             if (entry.order_type !== "market") continue;
 
-            // Find matching exit (opposite side, within reasonable time, similar quantity)
             for (let j = i + 1; j < filledOrders.length; j++) {
                 const exit = filledOrders[j];
-
-                // Skip if already used
                 if (usedOrders.has(exit.id)) continue;
-
-                // Check if it's a match (opposite side, similar quantity)
                 if (exit.side !== entry.side &&
                     Math.abs(exit.quantity - entry.quantity) < 0.1) {
 
@@ -198,14 +269,12 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             }
         }
 
-        // If we still have unmatched orders, try a different matching strategy
+        // Alternative matching if no matches found
         if (completedTrades.length === 0) {
-            // Alternative: Group by nearest times
             const entries = filledOrders.filter(o => o.order_type === "market");
             const exits = filledOrders.filter(o => o.order_type !== "market");
 
             entries.forEach(entry => {
-                // Find the closest exit in time with opposite side
                 const possibleExits = exits
                     .filter(e => !usedOrders.has(e.id) && e.side !== entry.side)
                     .map(e => ({
@@ -242,7 +311,6 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             });
         }
 
-        // Count trades under 1 minute
         const underOneMinTrades = completedTrades.filter(t => Math.abs(t.durationSeconds) <= 61);
         const underOneMinCount = underOneMinTrades.length;
         const totalTrades = completedTrades.length;
@@ -252,46 +320,6 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             : 0;
 
         const isPayoutEligible = underOneMinPercentage < 10;
-
-        // Step 5: HFT Pattern - using entries only
-        const entries = filledOrders.filter(o => o.order_type === "market");
-        let hftViolations: any[] = [];
-        const seen = new Set();
-
-        for (let i = 0; i < entries.length; i++) {
-            let windowTrades: any[] = [];
-
-            for (let j = i; j < entries.length; j++) {
-                let diff = entries[j].time - entries[i].time;
-                if (diff <= 180000) windowTrades.push(entries[j]); // 3 minutes
-                else break;
-            }
-
-            ["buy", "sell"].forEach((side) => {
-                const sameSide = windowTrades.filter(t => t.side === side);
-
-                if (sameSide.length > 3) {
-                    const key = side + sameSide[0].time + sameSide[sameSide.length - 1].time;
-
-                    if (!seen.has(key)) {
-                        seen.add(key);
-                        hftViolations.push({
-                            type: `${side.toUpperCase()} HFT Pattern`,
-                            count: sameSide.length,
-                            start: sameSide[0].timeStr,
-                            end: sameSide[sameSide.length - 1].timeStr,
-                            trades: sameSide.map(t => ({
-                                id: t.id,
-                                side: t.side,
-                                time: t.timeStr,
-                                price: t.price,
-                                quantity: t.quantity
-                            }))
-                        });
-                    }
-                }
-            });
-        }
 
         return {
             hftViolations,
@@ -480,7 +508,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                                     <th style={{ padding: '8px', textAlign: 'left' }}>Exit ID</th>
                                                     <th style={{ padding: '8px', textAlign: 'left' }}>Exit Type</th>
                                                     <th style={{ padding: '8px', textAlign: 'left' }}>P&L</th>
-                                                </tr>
+                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {stats.underOneMinTrades?.map((trade: any, index: number) => (
@@ -578,7 +606,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                         borderRadius: '8px',
                                         border: '1px solid #EF4444'
                                     }}>
-                                        <div><b>{v.type}</b> ({v.count} trades in 3 min)</div>
+                                        <div><b>{v.type}</b> on <b>{v.symbol}</b> ({v.count} trades in 3 min)</div>
                                         <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
                                             {v.start} → {v.end}
                                         </div>
