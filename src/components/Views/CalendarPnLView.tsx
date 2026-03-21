@@ -129,207 +129,203 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     };
 
     // FIXED HFT DETECTION - Group by symbol and side, any filled order, sliding window with ID‑based deduplication
-    const checkHFTRules = (orders: any[]) => {
-        // Step 1: Get ALL filled orders (any order_type)
-        const filledOrders = orders
-            .filter(o => o.status === "filled")
-            .map(o => ({
-                time: new Date(o.created_at).getTime(),
-                timeStr: new Date(o.created_at).toLocaleString(),
-                side: o.side.toLowerCase(),
-                id: o.order_id,
-                symbol: o.trading_pair,
-                quantity: parseFloat(o.quantity),
-                price: parseFloat(o.price),
-                order_type: o.order_type
-            }))
-            .sort((a, b) => a.time - b.time);
+  // FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
+const checkHFTRules = (orders: any[]) => {
+    // Step 1: Get ALL filled orders with CORRECT execution timestamps
+    // Use updated_at for execution time (especially important for stop loss fills)
+    const filledOrders = orders
+        .filter(o => o.status === "filled")
+        .map(o => ({
+            // CRITICAL FIX: Use updated_at for actual execution/fill time
+            time: new Date(o.updated_at).getTime(),
+            timeStr: new Date(o.updated_at).toLocaleString(),
+            createdTime: new Date(o.created_at).getTime(),
+            createdTimeStr: new Date(o.created_at).toLocaleString(),
+            side: o.side.toLowerCase(),
+            id: o.order_id,
+            symbol: o.trading_pair,
+            quantity: parseFloat(o.quantity),
+            price: parseFloat(o.price),
+            order_type: o.order_type
+        }))
+        .sort((a, b) => a.time - b.time);
 
-        // Step 2: Group by symbol and side
-        const groups: Record<string, typeof filledOrders> = {};
-        for (const order of filledOrders) {
-            const key = `${order.symbol}|${order.side}`;
-            if (!groups[key]) groups[key] = [];
-            groups[key].push(order);
-        }
+    console.log(`Found ${filledOrders.length} filled orders`);
 
-        // Step 3: Find HFT violations (4+ orders within 3 minutes) with ID‑based deduplication
-        const hftViolations: any[] = [];
+    // Step 2: Match entries with exits
+    const completedTrades: any[] = [];
+    const usedOrders = new Set();
 
-        for (const [key, ordersInGroup] of Object.entries(groups)) {
-            const [symbol, side] = key.split('|');
-            const n = ordersInGroup.length;
+    // Primary matching: sequential market entry -> exit
+    for (let i = 0; i < filledOrders.length; i++) {
+        const entry = filledOrders[i];
 
-            // Collect all windows with >=4 orders within 180 seconds
-            const windows: { startIdx: number; endIdx: number; startTime: number; endTime: number; orderIds: Set<string> }[] = [];
-            for (let i = 0; i < n; i++) {
-                for (let j = i + 3; j < n; j++) {
-                    if (ordersInGroup[j].time - ordersInGroup[i].time <= 180000) {
-                        const orderIds = new Set(ordersInGroup.slice(i, j + 1).map(o => o.id));
-                        windows.push({
-                            startIdx: i,
-                            endIdx: j,
-                            startTime: ordersInGroup[i].time,
-                            endTime: ordersInGroup[j].time,
-                            orderIds
-                        });
-                    } else {
-                        break;
-                    }
-                }
-            }
+        if (usedOrders.has(entry.id)) continue;
+        if (entry.order_type !== "market") continue;
 
-            // Deduplicate: keep only windows that are not a subset of a larger window (by order IDs)
-            // Sort by window size descending (largest first)
-            windows.sort((a, b) => (b.endIdx - b.startIdx) - (a.endIdx - a.startIdx));
+        // Find matching exit (opposite side, similar quantity)
+        for (let j = i + 1; j < filledOrders.length; j++) {
+            const exit = filledOrders[j];
 
-            const uniqueWindows: typeof windows = [];
-            for (const win of windows) {
-                let isSubset = false;
-                for (const existing of uniqueWindows) {
-                    // Check if win's order IDs are all in existing's order IDs
-                    let allIn = true;
-                    for (const id of win.orderIds) {
-                        if (!existing.orderIds.has(id)) {
-                            allIn = false;
-                            break;
-                        }
-                    }
-                    if (allIn) {
-                        isSubset = true;
-                        break;
-                    }
-                }
-                if (!isSubset) {
-                    uniqueWindows.push(win);
-                }
-            }
+            if (usedOrders.has(exit.id)) continue;
+            if (exit.side === entry.side) continue;
+            
+            // Allow quantity tolerance (0.1 units)
+            if (Math.abs(exit.quantity - entry.quantity) > 0.1) continue;
 
-            // Create violation objects for each unique window
-            for (const win of uniqueWindows) {
-                const windowOrders = ordersInGroup.slice(win.startIdx, win.endIdx + 1);
-                hftViolations.push({
-                    type: `${side.toUpperCase()} HFT Pattern`,
-                    symbol,
-                    count: windowOrders.length,
-                    start: windowOrders[0].timeStr,
-                    end: windowOrders[windowOrders.length - 1].timeStr,
-                    trades: windowOrders.map(t => ({
-                        id: t.id,
-                        side: t.side,
-                        time: t.timeStr,
-                        price: t.price,
-                        quantity: t.quantity,
-                        symbol: t.symbol
-                    }))
-                });
-            }
-        }
+            const durationSeconds = (exit.time - entry.time) / 1000;
 
-        // Step 4: Trade matching for under-1-minute detection (unchanged)
-        const completedTrades: any[] = [];
-        const usedOrders = new Set();
-
-        for (let i = 0; i < filledOrders.length; i++) {
-            const entry = filledOrders[i];
-            if (usedOrders.has(entry.id)) continue;
-            if (entry.order_type !== "market") continue;
-
-            for (let j = i + 1; j < filledOrders.length; j++) {
-                const exit = filledOrders[j];
-                if (usedOrders.has(exit.id)) continue;
-                if (exit.side !== entry.side &&
-                    Math.abs(exit.quantity - entry.quantity) < 0.1) {
-
-                    const duration = (exit.time - entry.time) / 1000;
-
-                    completedTrades.push({
-                        entryTime: entry.timeStr,
-                        exitTime: exit.timeStr,
-                        entryId: entry.id,
-                        exitId: exit.id,
-                        side: entry.side.toUpperCase(),
-                        quantity: entry.quantity,
-                        entryPrice: entry.price,
-                        exitPrice: exit.price,
-                        pnl: entry.side === 'buy'
-                            ? (exit.price - entry.price) * entry.quantity
-                            : (entry.price - exit.price) * entry.quantity,
-                        durationSeconds: duration,
-                        durationFormatted: `${duration.toFixed(0)}s`,
-                        entryType: entry.order_type,
-                        exitType: exit.order_type
-                    });
-
-                    usedOrders.add(entry.id);
-                    usedOrders.add(exit.id);
-                    break;
-                }
-            }
-        }
-
-        // Alternative matching if no matches found
-        if (completedTrades.length === 0) {
-            const entries = filledOrders.filter(o => o.order_type === "market");
-            const exits = filledOrders.filter(o => o.order_type !== "market");
-
-            entries.forEach(entry => {
-                const possibleExits = exits
-                    .filter(e => !usedOrders.has(e.id) && e.side !== entry.side)
-                    .map(e => ({
-                        ...e,
-                        timeDiff: Math.abs(e.time - entry.time)
-                    }))
-                    .sort((a, b) => a.timeDiff - b.timeDiff);
-
-                if (possibleExits.length > 0) {
-                    const bestMatch = possibleExits[0];
-                    const duration = (bestMatch.time - entry.time) / 1000;
-
-                    completedTrades.push({
-                        entryTime: entry.timeStr,
-                        exitTime: bestMatch.timeStr,
-                        entryId: entry.id,
-                        exitId: bestMatch.id,
-                        side: entry.side.toUpperCase(),
-                        quantity: entry.quantity,
-                        entryPrice: entry.price,
-                        exitPrice: bestMatch.price,
-                        pnl: entry.side === 'buy'
-                            ? (bestMatch.price - entry.price) * entry.quantity
-                            : (entry.price - bestMatch.price) * entry.quantity,
-                        durationSeconds: duration,
-                        durationFormatted: `${duration.toFixed(0)}s`,
-                        entryType: entry.order_type,
-                        exitType: bestMatch.order_type
-                    });
-
-                    usedOrders.add(entry.id);
-                    usedOrders.add(bestMatch.id);
-                }
+            completedTrades.push({
+                entryTime: entry.timeStr,
+                entryCreatedTime: entry.createdTimeStr,
+                exitTime: exit.timeStr,
+                exitCreatedTime: exit.createdTimeStr,
+                entryId: entry.id,
+                exitId: exit.id,
+                side: entry.side.toUpperCase(),
+                quantity: entry.quantity,
+                entryPrice: entry.price,
+                exitPrice: exit.price,
+                pnl: entry.side === 'buy'
+                    ? (exit.price - entry.price) * entry.quantity
+                    : (entry.price - exit.price) * entry.quantity,
+                durationSeconds: durationSeconds,
+                durationFormatted: formatDuration(durationSeconds),
+                entryType: entry.order_type,
+                exitType: exit.order_type
             });
+
+            usedOrders.add(entry.id);
+            usedOrders.add(exit.id);
+            break;
+        }
+    }
+
+    // Fallback matching for any remaining trades
+    if (completedTrades.length === 0) {
+        const entries = filledOrders.filter(o => o.order_type === "market");
+        const exits = filledOrders.filter(o => o.order_type !== "market" && !usedOrders.has(o.id));
+
+        entries.forEach(entry => {
+            if (usedOrders.has(entry.id)) return;
+            
+            const possibleExits = exits
+                .filter(e => !usedOrders.has(e.id) && e.side !== entry.side)
+                .map(e => ({
+                    ...e,
+                    timeDiff: Math.abs(e.time - entry.time)
+                }))
+                .sort((a, b) => a.timeDiff - b.timeDiff);
+
+            if (possibleExits.length > 0) {
+                const bestMatch = possibleExits[0];
+                const durationSeconds = (bestMatch.time - entry.time) / 1000;
+
+                completedTrades.push({
+                    entryTime: entry.timeStr,
+                    entryCreatedTime: entry.createdTimeStr,
+                    exitTime: bestMatch.timeStr,
+                    exitCreatedTime: bestMatch.createdTimeStr,
+                    entryId: entry.id,
+                    exitId: bestMatch.id,
+                    side: entry.side.toUpperCase(),
+                    quantity: entry.quantity,
+                    entryPrice: entry.price,
+                    exitPrice: bestMatch.price,
+                    pnl: entry.side === 'buy'
+                        ? (bestMatch.price - entry.price) * entry.quantity
+                        : (entry.price - bestMatch.price) * entry.quantity,
+                    durationSeconds: durationSeconds,
+                    durationFormatted: formatDuration(durationSeconds),
+                    entryType: entry.order_type,
+                    exitType: bestMatch.order_type
+                });
+
+                usedOrders.add(entry.id);
+                usedOrders.add(bestMatch.id);
+            }
+        });
+    }
+
+    // Count trades under 1 minute (using actual execution times)
+    const underOneMinTrades = completedTrades.filter(t => Math.abs(t.durationSeconds) <= 60);
+    const underOneMinCount = underOneMinTrades.length;
+    const totalTrades = completedTrades.length;
+    const underOneMinPercentage = totalTrades > 0
+        ? (underOneMinCount / totalTrades) * 100
+        : 0;
+    
+    const isPayoutEligible = underOneMinPercentage < 10;
+
+    // Step 3: HFT Pattern Detection - Using market entry times (actual execution)
+    const entries = filledOrders.filter(o => o.order_type === "market");
+    let hftViolations: any[] = [];
+    const seen = new Set();
+
+    for (let i = 0; i < entries.length; i++) {
+        let windowTrades: any[] = [];
+
+        for (let j = i; j < entries.length; j++) {
+            let diff = entries[j].time - entries[i].time;
+            if (diff <= 180000) windowTrades.push(entries[j]); // 3 minutes window
+            else break;
         }
 
-        const underOneMinTrades = completedTrades.filter(t => Math.abs(t.durationSeconds) <= 61);
-        const underOneMinCount = underOneMinTrades.length;
-        const totalTrades = completedTrades.length;
+        ["buy", "sell"].forEach((side) => {
+            const sameSide = windowTrades.filter(t => t.side === side);
 
-        const underOneMinPercentage = totalTrades > 0
-            ? (underOneMinCount / totalTrades) * 100
-            : 0;
+            if (sameSide.length > 3) {
+                const key = `${side}_${sameSide[0].time}_${sameSide[sameSide.length - 1].time}`;
 
-        const isPayoutEligible = underOneMinPercentage < 10;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    hftViolations.push({
+                        type: `${side.toUpperCase()} HFT Pattern`,
+                        count: sameSide.length,
+                        start: sameSide[0].timeStr,
+                        end: sameSide[sameSide.length - 1].timeStr,
+                        trades: sameSide.map(t => ({
+                            id: t.id,
+                            side: t.side,
+                            time: t.timeStr,
+                            price: t.price,
+                            quantity: t.quantity
+                        }))
+                    });
+                }
+            }
+        });
+    }
 
-        return {
-            hftViolations,
-            underOneMinPercentage,
-            underOneMinCount,
-            totalTrades,
-            isPayoutEligible,
-            completedTrades,
-            underOneMinTrades
-        };
+    // Log summary
+    console.log(`\n=== HFT Detection Results ===`);
+    console.log(`Total completed trades: ${totalTrades}`);
+    console.log(`Trades under 1 minute: ${underOneMinCount}`);
+    console.log(`Under 1 minute percentage: ${underOneMinPercentage.toFixed(2)}%`);
+    console.log(`Payout eligible: ${isPayoutEligible}`);
+    console.log(`HFT violations found: ${hftViolations.length}`);
+
+    return {
+        hftViolations,
+        underOneMinPercentage,
+        underOneMinCount,
+        totalTrades,
+        isPayoutEligible,
+        completedTrades,
+        underOneMinTrades
     };
+};
+
+// Helper function to format duration nicely
+const formatDuration = (seconds: number): string => {
+    const absSeconds = Math.abs(seconds);
+    if (absSeconds < 60) {
+        return `${Math.round(seconds)}s`;
+    }
+    const minutes = Math.floor(absSeconds / 60);
+    const remainingSeconds = Math.round(absSeconds % 60);
+    return `${minutes}m ${remainingSeconds}s`;
+};
 
     const handleCheckHFT = () => {
         try {
