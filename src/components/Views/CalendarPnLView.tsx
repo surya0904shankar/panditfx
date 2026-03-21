@@ -129,7 +129,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     };
 
     // FIXED HFT DETECTION - Group by symbol and side, any filled order, sliding window with ID‑based deduplication
-  // FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
+// FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
 const checkHFTRules = (orders: any[]) => {
     // Step 1: Get ALL filled orders with CORRECT execution timestamps
     // Use updated_at for execution time (especially important for stop loss fills)
@@ -143,7 +143,7 @@ const checkHFTRules = (orders: any[]) => {
             createdTimeStr: new Date(o.created_at).toLocaleString(),
             side: o.side.toLowerCase(),
             id: o.order_id,
-            symbol: o.trading_pair,
+            symbol: o.trading_pair,  // Trading pair/symbol
             quantity: parseFloat(o.quantity),
             price: parseFloat(o.price),
             order_type: o.order_type
@@ -170,6 +170,9 @@ const checkHFTRules = (orders: any[]) => {
             if (usedOrders.has(exit.id)) continue;
             if (exit.side === entry.side) continue;
             
+            // Must be same trading pair
+            if (exit.symbol !== entry.symbol) continue;
+            
             // Allow quantity tolerance (0.1 units)
             if (Math.abs(exit.quantity - entry.quantity) > 0.1) continue;
 
@@ -183,6 +186,7 @@ const checkHFTRules = (orders: any[]) => {
                 entryId: entry.id,
                 exitId: exit.id,
                 side: entry.side.toUpperCase(),
+                symbol: entry.symbol,
                 quantity: entry.quantity,
                 entryPrice: entry.price,
                 exitPrice: exit.price,
@@ -210,7 +214,7 @@ const checkHFTRules = (orders: any[]) => {
             if (usedOrders.has(entry.id)) return;
             
             const possibleExits = exits
-                .filter(e => !usedOrders.has(e.id) && e.side !== entry.side)
+                .filter(e => !usedOrders.has(e.id) && e.side !== entry.side && e.symbol === entry.symbol)
                 .map(e => ({
                     ...e,
                     timeDiff: Math.abs(e.time - entry.time)
@@ -229,6 +233,7 @@ const checkHFTRules = (orders: any[]) => {
                     entryId: entry.id,
                     exitId: bestMatch.id,
                     side: entry.side.toUpperCase(),
+                    symbol: entry.symbol,
                     quantity: entry.quantity,
                     entryPrice: entry.price,
                     exitPrice: bestMatch.price,
@@ -257,44 +262,58 @@ const checkHFTRules = (orders: any[]) => {
     
     const isPayoutEligible = underOneMinPercentage < 10;
 
-    // Step 3: HFT Pattern Detection - Using market entry times (actual execution)
-    const entries = filledOrders.filter(o => o.order_type === "market");
-    let hftViolations: any[] = [];
-    const seen = new Set();
-
-    for (let i = 0; i < entries.length; i++) {
-        let windowTrades: any[] = [];
-
-        for (let j = i; j < entries.length; j++) {
-            let diff = entries[j].time - entries[i].time;
-            if (diff <= 180000) windowTrades.push(entries[j]); // 3 minutes window
-            else break;
+    // Step 3: HFT Pattern Detection - GROUP BY SYMBOL
+    // CRITICAL FIX: Analyze each trading pair separately
+    const hftViolations: any[] = [];
+    
+    // Group entries by trading pair
+    const entriesBySymbol = new Map<string, any[]>();
+    filledOrders.filter(o => o.order_type === "market").forEach(entry => {
+        if (!entriesBySymbol.has(entry.symbol)) {
+            entriesBySymbol.set(entry.symbol, []);
         }
+        entriesBySymbol.get(entry.symbol)!.push(entry);
+    });
 
-        ["buy", "sell"].forEach((side) => {
-            const sameSide = windowTrades.filter(t => t.side === side);
+    // Analyze each symbol independently
+    for (const [symbol, entries] of entriesBySymbol.entries()) {
+        const seen = new Set();
+        
+        for (let i = 0; i < entries.length; i++) {
+            let windowTrades: any[] = [];
 
-            if (sameSide.length > 3) {
-                const key = `${side}_${sameSide[0].time}_${sameSide[sameSide.length - 1].time}`;
-
-                if (!seen.has(key)) {
-                    seen.add(key);
-                    hftViolations.push({
-                        type: `${side.toUpperCase()} HFT Pattern`,
-                        count: sameSide.length,
-                        start: sameSide[0].timeStr,
-                        end: sameSide[sameSide.length - 1].timeStr,
-                        trades: sameSide.map(t => ({
-                            id: t.id,
-                            side: t.side,
-                            time: t.timeStr,
-                            price: t.price,
-                            quantity: t.quantity
-                        }))
-                    });
-                }
+            for (let j = i; j < entries.length; j++) {
+                let diff = entries[j].time - entries[i].time;
+                if (diff <= 180000) windowTrades.push(entries[j]); // 3 minutes window
+                else break;
             }
-        });
+
+            ["buy", "sell"].forEach((side) => {
+                const sameSide = windowTrades.filter(t => t.side === side);
+
+                if (sameSide.length > 3) {
+                    const key = `${symbol}_${side}_${sameSide[0].time}_${sameSide[sameSide.length - 1].time}`;
+
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        hftViolations.push({
+                            symbol: symbol,
+                            type: `${side.toUpperCase()} HFT Pattern`,
+                            count: sameSide.length,
+                            start: sameSide[0].timeStr,
+                            end: sameSide[sameSide.length - 1].timeStr,
+                            trades: sameSide.map(t => ({
+                                id: t.id,
+                                side: t.side,
+                                time: t.timeStr,
+                                price: t.price,
+                                quantity: t.quantity
+                            }))
+                        });
+                    }
+                }
+            });
+        }
     }
 
     // Log summary
@@ -304,6 +323,17 @@ const checkHFTRules = (orders: any[]) => {
     console.log(`Under 1 minute percentage: ${underOneMinPercentage.toFixed(2)}%`);
     console.log(`Payout eligible: ${isPayoutEligible}`);
     console.log(`HFT violations found: ${hftViolations.length}`);
+    
+    if (hftViolations.length > 0) {
+        console.log(`\n=== HFT Violations by Symbol ===`);
+        const violationsBySymbol = new Map<string, number>();
+        hftViolations.forEach(v => {
+            violationsBySymbol.set(v.symbol, (violationsBySymbol.get(v.symbol) || 0) + 1);
+        });
+        violationsBySymbol.forEach((count, symbol) => {
+            console.log(`  ${symbol}: ${count} violation(s)`);
+        });
+    }
 
     return {
         hftViolations,
