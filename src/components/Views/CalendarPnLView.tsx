@@ -265,6 +265,13 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             ? (underOneMinCount / totalTrades) * 100
             : 0;
 
+        const underOneMinProfit = underOneMinTrades
+            .filter(t => t.pnl > 0)
+            .reduce((sum, t) => sum + t.pnl, 0);
+
+        const totalPnL = completedTrades.reduce((sum, t) => sum + t.pnl, 0);
+        const adjustedPnL = totalPnL - underOneMinProfit;
+
         const isPayoutEligible = underOneMinPercentage < 10;
 
         // Step 3: HFT Pattern Detection - GROUP BY SYMBOL
@@ -347,7 +354,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             totalTrades,
             isPayoutEligible,
             completedTrades,
-            underOneMinTrades
+            underOneMinTrades,
+            underOneMinProfit,
+            totalPnL,
+            adjustedPnL
         };
     };
 
@@ -376,7 +386,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 totalTrades: result.totalTrades,
                 underOneMinCount: result.underOneMinCount,
                 underOneMinPercentage: result.underOneMinPercentage,
-                underOneMinTrades: result.underOneMinTrades
+                underOneMinTrades: result.underOneMinTrades,
+                underOneMinProfit: result.underOneMinProfit,
+                totalPnL: result.totalPnL,
+                adjustedPnL: result.adjustedPnL
             });
 
         } catch (error) {
@@ -481,6 +494,34 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                 }}>
                                     {underOneMinPercentage.toFixed(2)}%
                                 </span>
+                            </div>
+
+                            <div style={{
+                                background: 'rgba(239, 68, 68, 0.1)',
+                                padding: '12px',
+                                borderRadius: '8px',
+                                border: '1px solid rgba(239, 68, 68, 0.3)',
+                                marginBottom: '12px',
+                                marginTop: '12px'
+                            }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                    <span style={{ fontWeight: 500, color: '#F87171' }}>Gross Total P&L:</span>
+                                    <span style={{ fontWeight: 600, color: stats.totalPnL >= 0 ? '#4ADE80' : '#F87171' }}>
+                                        {stats.totalPnL >= 0 ? '+' : ''}{stats.totalPnL?.toFixed(2)}
+                                    </span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                    <span style={{ fontWeight: 500, color: '#Fca5a5' }}>Deducted Profit ({"<"}1m Wins):</span>
+                                    <span style={{ fontWeight: 600, color: '#EF4444' }}>
+                                        -{stats.underOneMinProfit?.toFixed(2) || '0.00'}
+                                    </span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(239, 68, 68, 0.3)', paddingTop: '8px', marginTop: '4px' }}>
+                                    <span style={{ fontWeight: 600, color: '#F87171' }}>Adjusted Eligible P&L:</span>
+                                    <span style={{ fontWeight: 700, color: stats.adjustedPnL >= 0 ? '#4ADE80' : '#F87171', fontSize: '1.05rem' }}>
+                                        {stats.adjustedPnL >= 0 ? '+' : ''}{stats.adjustedPnL?.toFixed(2)}
+                                    </span>
+                                </div>
                             </div>
 
                             <div style={{
