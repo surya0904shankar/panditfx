@@ -35,6 +35,11 @@ const Overlay = styled.div<{ $isVisible: boolean }>`
   -webkit-backdrop-filter: blur(20px);
   pointer-events: auto;
   padding: 24px;
+
+  @media (max-width: 768px) {
+    padding: 16px;
+    align-items: flex-start;
+  }
 `;
 
 const Container = styled.div`
@@ -52,6 +57,12 @@ const Container = styled.div`
   border: 1px solid rgba(255, 255, 255, 0.6);
   animation: ${slideUp} 0.7s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: center;
+
+  @media (max-width: 768px) {
+    padding: 24px 20px;
+    margin-top: 8px;
+    border-radius: 32px;
+  }
 `;
 
 const CloseBtn = styled.button`
@@ -74,6 +85,11 @@ const CloseBtn = styled.button`
     background: rgba(0, 0, 0, 0.08);
     color: #000;
     transform: rotate(90deg);
+  }
+
+  @media (max-width: 768px) {
+    top: 16px;
+    right: 16px;
   }
 `;
 
