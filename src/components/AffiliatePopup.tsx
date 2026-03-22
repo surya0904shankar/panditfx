@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { X, Heart, MessageCircle, Star, ArrowRight, Send, Youtube, TrendingUp } from 'lucide-react';
+import { X, Heart, MessageCircle, Star, ArrowRight, TrendingUp } from 'lucide-react';
 
 const fadeIn = keyframes`
   from { opacity: 0; backdrop-filter: blur(0); }
@@ -167,6 +167,66 @@ const StyledLink = styled.a`
   }
 `;
 
+const AppleIcon = ({ size = 22, color = "#000" }) => (
+  <svg width={size} height={size} viewBox="0 0 384 512" fill={color} xmlns="http://www.w3.org/2000/svg">
+    <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+  </svg>
+);
+
+const PlayStoreIcon = ({ size = 22, color = "#00C853" }) => (
+  <svg width={size} height={size} viewBox="0 0 512 512" fill={color} xmlns="http://www.w3.org/2000/svg">
+    <path d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"/>
+  </svg>
+);
+
+const TelegramIcon = ({ size = 24, fill = "currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 496 512" fill={fill} xmlns="http://www.w3.org/2000/svg">
+    <path d="M248 8C111 8 0 119 0 256s111 248 248 248 248-111 248-248S385 8 248 8zm121.8 169.9l-40.7 191.8c-3 13.6-11.1 16.9-22.4 10.5l-62-45.7-29.9 28.8c-3.3 3.3-6.1 6.1-12.5 6.1l4.4-63.1 114.9-103.8c5-4.4-1.1-6.9-7.7-2.5l-142 89.4-61.2-19.1c-13.3-4.2-13.6-13.3 2.8-19.7l239.1-92.2c11.1-4 20.8 2.7 17.2 19.5z"/>
+  </svg>
+);
+
+const YoutubeIcon = ({ size = 24, fill = "currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 576 512" fill={fill} xmlns="http://www.w3.org/2000/svg">
+    <path d="M549.7 124.1c-6.3-23.7-24.8-42.3-48.3-48.6C458.8 64 288 64 288 64S117.2 64 74.6 75.5c-23.5 6.3-42 24.9-48.3 48.6-11.4 42.9-11.4 132.3-11.4 132.3s0 89.4 11.4 132.3c6.3 23.7 24.8 41.5 48.3 47.8C117.2 448 288 448 288 448s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zm-317.5 213.5V175.2l142.7 81.2-142.7 81.2z"/>
+  </svg>
+);
+
+const ComingSoonContainer = styled.div`
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const ComingSoonRow = styled.div`
+  padding: 14px 20px;
+  background: linear-gradient(135deg, rgba(243, 244, 246, 0.8), rgba(229, 231, 235, 0.8));
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #4b5563;
+  border: 1px dashed #d1d5db;
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5);
+  position: relative;
+
+  &::after {
+    content: 'COMING SOON';
+    position: absolute;
+    right: 16px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #fff;
+    background: #6366f1;
+    padding: 4px 8px;
+    border-radius: 8px;
+    letter-spacing: 0.5px;
+  }
+`;
+
 export default function AffiliatePopup() {
   const [isVisible, setIsVisible] = useState(false);
   const [hasShownOnce, setHasShownOnce] = useState(false);
@@ -214,14 +274,14 @@ export default function AffiliatePopup() {
         <LinkList>
           <StyledLink href="https://t.me/panditfx7" target="_blank" style={{ background: '#0088cc' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <Send size={24} fill="currentColor" />
+              <TelegramIcon size={24} fill="currentColor" />
               Join Telegram
             </div>
             <ArrowRight size={22} />
           </StyledLink>
           <StyledLink href="https://www.youtube.com/@panditfx" target="_blank" style={{ background: '#ff0000' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <Youtube size={24} fill="currentColor" />
+              <YoutubeIcon size={24} fill="currentColor" />
               Watch on YouTube
             </div>
             <ArrowRight size={22} />
@@ -234,6 +294,18 @@ export default function AffiliatePopup() {
             <ArrowRight size={22} />
           </StyledLink>
         </LinkList>
+
+        <ComingSoonContainer>
+          <ComingSoonRow>
+            <PlayStoreIcon size={24} color="#00C853" />
+            <span>Google Play Store</span>
+          </ComingSoonRow>
+          
+          <ComingSoonRow>
+            <AppleIcon size={24} color="#000" />
+            <span>Apple App Store</span>
+          </ComingSoonRow>
+        </ComingSoonContainer>
       </Container>
     </Overlay>
   );
