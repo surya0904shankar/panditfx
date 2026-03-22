@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { X, Heart, MessageCircle, Star, ArrowRight, TrendingUp, Instagram } from 'lucide-react';
+import { X, Heart, MessageCircle, Star, ArrowRight, TrendingUp, Instagram, LineChart, Briefcase } from 'lucide-react';
 
 const fadeIn = keyframes`
   from { opacity: 0; backdrop-filter: blur(0); }
@@ -207,40 +207,57 @@ const YoutubeIcon = ({ size = 24, fill = "currentColor" }) => (
   </svg>
 );
 
-const ComingSoonContainer = styled.div`
-  margin-top: 24px;
+const SocialIconsContainer = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 10px 0 28px 0;
+  flex-wrap: wrap;
 `;
 
-const ComingSoonRow = styled.div`
-  padding: 14px 20px;
-  background: linear-gradient(135deg, rgba(243, 244, 246, 0.8), rgba(229, 231, 235, 0.8));
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #4b5563;
-  border: 1px dashed #d1d5db;
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.5);
+const SocialIconWrapper = styled.div`
   position: relative;
+`;
 
-  &::after {
-    content: 'COMING SOON';
-    position: absolute;
-    right: 16px;
-    font-size: 0.65rem;
-    font-weight: 800;
-    color: #fff;
-    background: #6366f1;
-    padding: 4px 8px;
-    border-radius: 8px;
-    letter-spacing: 0.5px;
+const SocialIconButton = styled.a<{ $bgColor: string }>`
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: ${props => props.$bgColor};
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  text-decoration: none;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  border: ${props => props.$bgColor === '#fff' ? '1px solid #eaeaea' : 'none'};
+
+  &:hover {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+    filter: brightness(1.05);
   }
+
+  &:active {
+    transform: scale(0.95);
+  }
+`;
+
+const ComingSoonBadge = styled.div`
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fff;
+  background: #6366f1;
+  padding: 3px 6px;
+  border-radius: 8px;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
 `;
 
 export default function AffiliatePopup() {
@@ -287,6 +304,40 @@ export default function AffiliatePopup() {
           This website is freely built for the community. By joining here, you help us keep it running and add even more amazing features for you.
         </Text>
 
+        <SocialIconsContainer>
+          <SocialIconWrapper>
+            <SocialIconButton href="https://t.me/panditfx7" target="_blank" $bgColor="#0088cc" title="Telegram">
+              <TelegramIcon size={24} fill="currentColor" />
+            </SocialIconButton>
+          </SocialIconWrapper>
+
+          <SocialIconWrapper>
+            <SocialIconButton href="https://instagram.com/panditfx7" target="_blank" $bgColor="linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)" title="Instagram">
+              <Instagram size={24} />
+            </SocialIconButton>
+          </SocialIconWrapper>
+
+          <SocialIconWrapper>
+            <SocialIconButton href="https://www.youtube.com/@panditfx" target="_blank" $bgColor="#ff0000" title="YouTube">
+              <YoutubeIcon size={24} fill="currentColor" />
+            </SocialIconButton>
+          </SocialIconWrapper>
+
+          <SocialIconWrapper>
+            <SocialIconButton as="div" style={{ cursor: 'default' }} $bgColor="#111" title="Apple App Store">
+              <AppleIcon size={24} color="#fff" />
+            </SocialIconButton>
+            <ComingSoonBadge>SOON</ComingSoonBadge>
+          </SocialIconWrapper>
+
+          <SocialIconWrapper>
+            <SocialIconButton as="div" style={{ cursor: 'default' }} $bgColor="#fff" title="Google Play Store">
+              <PlayStoreIcon size={24} color="#00C853" />
+            </SocialIconButton>
+            <ComingSoonBadge>SOON</ComingSoonBadge>
+          </SocialIconWrapper>
+        </SocialIconsContainer>
+
         <LinkList>
           <StyledLink href="https://broker-qx.pro/sign-up/?lid=526474" target="_blank" style={{ background: '#1d1d1f' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -295,41 +346,21 @@ export default function AffiliatePopup() {
             </div>
             <ArrowRight size={22} />
           </StyledLink>
-          <StyledLink href="https://t.me/panditfx7" target="_blank" style={{ background: '#0088cc' }}>
+          <StyledLink href="https://fundingpips.com/" target="_blank" style={{ background: '#1e3a8a' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <TelegramIcon size={24} fill="currentColor" />
-              Join Telegram
+              <LineChart size={24} />
+              Join Funding Pips
             </div>
             <ArrowRight size={22} />
           </StyledLink>
-          <StyledLink href="https://instagram.com/panditfx7" target="_blank" style={{ background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)' }}>
+          <StyledLink href="https://thefundedroom.com/" target="_blank" style={{ background: '#047857' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <Instagram size={24} />
-              Follow on Instagram
+              <Briefcase size={24} />
+              The Funded Room
             </div>
             <ArrowRight size={22} />
           </StyledLink>
-          <StyledLink href="https://www.youtube.com/@panditfx" target="_blank" style={{ background: '#ff0000' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <YoutubeIcon size={24} fill="currentColor" />
-              Watch on YouTube
-            </div>
-            <ArrowRight size={22} />
-          </StyledLink>
-
         </LinkList>
-
-        <ComingSoonContainer>
-          <ComingSoonRow>
-            <PlayStoreIcon size={24} color="#00C853" />
-            <span>Google Play Store</span>
-          </ComingSoonRow>
-
-          <ComingSoonRow>
-            <AppleIcon size={24} color="#000" />
-            <span>Apple App Store</span>
-          </ComingSoonRow>
-        </ComingSoonContainer>
       </Container>
     </Overlay>
   );
