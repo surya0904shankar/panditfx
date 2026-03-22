@@ -411,6 +411,21 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                     )}
                 </div>
 
+                <div style={{
+                    fontSize: '0.8rem',
+                    color: '#F59E0B',
+                    background: 'rgba(245, 158, 11, 0.1)',
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    marginBottom: '12px',
+                    border: '1px solid rgba(245, 158, 11, 0.2)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                }}>
+                    <span>⚠️</span>
+                    <span><b>Disclaimer:</b> Some data may or may not be accurate. Please always verify results from official sources.</span>
+                </div>
                 <textarea
                     placeholder="Paste your orders JSON here..."
                     value={jsonInput}
@@ -602,15 +617,28 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                         {!payoutEligible && (
                             <div style={{
                                 marginTop: '12px',
-                                padding: '12px',
+                                padding: '16px',
                                 background: 'rgba(239,68,68,0.1)',
                                 border: '1px solid #EF4444',
-                                borderRadius: '8px',
+                                borderRadius: '12px',
                                 color: '#EF4444',
-                                fontWeight: 500,
                                 textAlign: 'center'
                             }}>
-                                ⛔ PAYOUT REJECTED: {underOneMinPercentage.toFixed(2)}% of trades under 1 minute exceeds 10% limit
+                                <div style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '8px' }}>
+                                    ⛔ PAYOUT REJECTED
+                                </div>
+                                <div style={{ fontSize: '0.95rem', marginBottom: '12px' }}>
+                                    {underOneMinPercentage.toFixed(2)}% of trades are under 1 minute (limit is 10%)
+                                </div>
+                                <div style={{
+                                    background: 'rgba(239, 68, 68, 0.2)',
+                                    padding: '10px',
+                                    borderRadius: '8px',
+                                    fontWeight: 600,
+                                    color: '#fff'
+                                }}>
+                                    💡 You need to complete {Math.max(0, Math.floor(10 * stats.underOneMinCount - stats.totalTrades + 1))} more trades (over 1 min duration) to become eligible.
+                                </div>
                             </div>
                         )}
 
