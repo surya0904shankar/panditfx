@@ -475,6 +475,57 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 </button>
 
                 {hftError && <div style={{ color: '#EF4444', marginTop: '8px' }}>{hftError}</div>}
+                {/* HFT Pattern Violations */}
+                {hftResult.length > 0 && (
+                    <div style={{ marginTop: '16px' }}>
+                        <div style={{ color: '#EF4444', fontWeight: 600, marginBottom: '8px' }}>
+                            ⚠️ HFT Pattern Violations Found: {hftResult.length}
+                        </div>
+
+                        {hftResult.map((v, i) => (
+                            <div key={i} style={{
+                                marginTop: '8px',
+                                padding: '12px',
+                                background: '#1a1a1a',
+                                borderRadius: '8px',
+                                border: '1px solid #EF4444'
+                            }}>
+                                <div><b>{v.type}</b> ({v.count} trades in 3 min)</div>
+                                <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
+                                    {v.start} → {v.end}
+                                </div>
+                                <details style={{ marginTop: '8px' }}>
+                                    <summary style={{ fontSize: '0.85rem', cursor: 'pointer', color: '#888' }}>
+                                        View trade details
+                                    </summary>
+                                    <div style={{ marginTop: '8px', fontSize: '0.8rem' }}>
+                                        {v.trades.map((t: any, idx: number) => (
+                                            <div key={idx} style={{
+                                                padding: '4px 0',
+                                                borderBottom: idx < v.trades.length - 1 ? '1px solid #333' : 'none'
+                                            }}>
+                                                ID: {t.id} | {t.side.toUpperCase()} | {t.symbol} | {t.timeStr}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </details>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {hftResult.length === 0 && (
+                    <div style={{
+                        color: '#22C55E',
+                        marginTop: '12px',
+                        padding: '8px',
+                        background: 'rgba(34,197,94,0.1)',
+                        borderRadius: '6px',
+                        textAlign: 'center'
+                    }}>
+                        ✅ No HFT Pattern Violations
+                    </div>
+                )}
 
                 {jsonInput && !hftError && stats.totalTrades > 0 && (
                     <>
@@ -622,7 +673,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                                                 {trade.side}
                                                             </span>
                                                         </td>
-                                                        <td style={{ padding: '8px' }}>{trade.quantity.toFixed(2)}</td>
+                                                        <td style={{ padding: '8px' }}>{trade.quantity.toFixed(2) * 0.01}</td>
                                                         <td style={{ padding: '8px' }}>${trade.entryPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px' }}>${trade.exitPrice.toFixed(2)}</td>
                                                         <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
@@ -688,7 +739,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             </div>
                         )}
 
-                        {/* HFT Pattern Violations */}
+                        {/* HFT Pattern Violations
                         {hftResult.length > 0 && (
                             <div style={{ marginTop: '16px' }}>
                                 <div style={{ color: '#EF4444', fontWeight: 600, marginBottom: '8px' }}>
@@ -738,7 +789,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             }}>
                                 ✅ No HFT Pattern Violations
                             </div>
-                        )}
+                        )} */}
                     </>
                 )}
             </div>
