@@ -346,14 +346,14 @@ export default function AffiliatePopup() {
             </div>
             <ArrowRight size={22} />
           </StyledLink>
-          <StyledLink href="https://fundingpips.com/" target="_blank" style={{ background: '#1e3a8a' }}>
+          <StyledLink href="https://app.fundingpips.com/register?ref=05C7A03E" target="_blank" style={{ background: '#1e3a8a' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <LineChart size={24} />
               Join Funding Pips
             </div>
             <ArrowRight size={22} />
           </StyledLink>
-          <StyledLink href="https://thefundedroom.com/" target="_blank" style={{ background: '#047857' }}>
+          <StyledLink href="https://thefundedroom.com/?ref=SLL7W76H" target="_blank" style={{ background: '#047857' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <Briefcase size={24} />
               The Funded Room
