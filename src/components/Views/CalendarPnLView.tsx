@@ -140,19 +140,27 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         // Use updated_at for execution time (especially important for stop loss fills)
         const filledOrders = orders
             .filter(o => o.status === "filled")
-            .map(o => ({
-                // CRITICAL FIX: Use updated_at for actual execution/fill time
-                time: new Date(o.updated_at).getTime(),
-                timeStr: new Date(o.updated_at).toLocaleString(),
-                createdTime: new Date(o.created_at).getTime(),
-                createdTimeStr: new Date(o.created_at).toLocaleString(),
-                side: o.side.toLowerCase(),
-                id: o.order_id,
-                symbol: o.trading_pair,  // Trading pair/symbol
-                quantity: parseFloat(o.quantity),
-                price: parseFloat(o.price),
-                order_type: o.order_type
-            }))
+            .map(o => {
+                // EXTREMELY CRITICAL FIX: The JSON ISO strings lack "Z", so JS parses them as LOCAL TIME.
+                // This shifted ALL trades backward by your local timezone offset (IST). Appending Z forces UTC!
+                const updatedStr = (o.updated_at || "").endsWith('Z') ? o.updated_at : o.updated_at + 'Z';
+                const createdStr = (o.created_at || "").endsWith('Z') ? o.created_at : o.created_at + 'Z';
+                
+                return {
+                    // CRITICAL FIX: Use updated_at for actual execution/fill time
+                    time: new Date(updatedStr).getTime(),
+                    timeStr: new Date(updatedStr).toLocaleString(),
+                    originalDate: (o.updated_at || "").substring(0, 10), // Extract YYYY-MM-DD directly from raw string
+                    createdTime: new Date(createdStr).getTime(),
+                    createdTimeStr: new Date(createdStr).toLocaleString(),
+                    side: o.side.toLowerCase(),
+                    id: o.order_id,
+                    symbol: o.trading_pair,  // Trading pair/symbol
+                    quantity: parseFloat(o.quantity),
+                    price: parseFloat(o.price),
+                    order_type: o.order_type
+                };
+            })
             .sort((a, b) => a.time - b.time);
 
         console.log(`Found ${filledOrders.length} filled orders`);
@@ -201,7 +209,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                     durationSeconds: durationSeconds,
                     durationFormatted: formatDuration(durationSeconds),
                     entryType: entry.order_type,
-                    exitType: exit.order_type
+                    exitType: exit.order_type,
+                    entryTimestamp: entry.time,
+                    exitTimestamp: exit.time,
+                    exitDateStr: exit.originalDate
                 });
 
                 usedOrders.add(entry.id);
@@ -248,7 +259,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                         durationSeconds: durationSeconds,
                         durationFormatted: formatDuration(durationSeconds),
                         entryType: entry.order_type,
-                        exitType: bestMatch.order_type
+                        exitType: bestMatch.order_type,
+                        entryTimestamp: entry.time,
+                        exitTimestamp: bestMatch.time,
+                        exitDateStr: bestMatch.originalDate
                     });
 
                     usedOrders.add(entry.id);
@@ -271,6 +285,34 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
         const totalPnL = completedTrades.reduce((sum, t) => sum + t.pnl, 0);
         const adjustedPnL = totalPnL - underOneMinProfit;
+        
+        const dailyPnLMaps = new Map<string, { gross: number, deducted: number, adjusted: number }>();
+        completedTrades.forEach(t => {
+            // Trading day is 2:00 AM UTC to 2:00 AM UTC
+            // Subtracting 2 hours aligns 2:00 AM UTC with UTC midnight for grouping
+            const shiftedDate = new Date(t.exitTimestamp - 2 * 60 * 60 * 1000);
+            const y = shiftedDate.getUTCFullYear();
+            const m = String(shiftedDate.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(shiftedDate.getUTCDate()).padStart(2, '0');
+            const dateStr = `${y}-${m}-${d}`;
+            if (!dailyPnLMaps.has(dateStr)) {
+                dailyPnLMaps.set(dateStr, { gross: 0, deducted: 0, adjusted: 0 });
+            }
+            const dayStats = dailyPnLMaps.get(dateStr)!;
+            dayStats.gross += t.pnl;
+            if (Math.abs(t.durationSeconds) <= 60 && t.pnl > 0) {
+                dayStats.deducted += t.pnl;
+            }
+            dayStats.adjusted = dayStats.gross - dayStats.deducted;
+        });
+
+        const dailyPnL = Array.from(dailyPnLMaps.entries()).map(([date, stats]) => ({
+            date,
+            ...stats
+        })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+        const highestProfitDay = dailyPnL.length > 0 ? Math.max(...dailyPnL.map(d => d.adjusted), 0) : 0;
+        const consistency = adjustedPnL > 0 ? (highestProfitDay / adjustedPnL) * 100 : 0;
 
         const isPayoutEligible = underOneMinPercentage < 10;
 
@@ -357,7 +399,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             underOneMinTrades,
             underOneMinProfit,
             totalPnL,
-            adjustedPnL
+            adjustedPnL,
+            dailyPnL,
+            highestProfitDay,
+            consistency
         };
     };
 
@@ -389,7 +434,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 underOneMinTrades: result.underOneMinTrades,
                 underOneMinProfit: result.underOneMinProfit,
                 totalPnL: result.totalPnL,
-                adjustedPnL: result.adjustedPnL
+                adjustedPnL: result.adjustedPnL,
+                dailyPnL: result.dailyPnL,
+                highestProfitDay: result.highestProfitDay,
+                consistency: result.consistency
             });
 
         } catch (error) {
@@ -658,6 +706,51 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                 </div>
                             )}
                         </div>
+
+                        {stats.dailyPnL && stats.dailyPnL.length > 0 && (
+                            <div style={{ marginTop: '16px', padding: '12px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                                    <span style={{ fontWeight: 500 }}>📅 Daily Adjusted P&L:</span>
+                                    <span style={{
+                                        fontWeight: 600,
+                                        color: stats.consistency <= 15 ? '#22C55E' : '#EF4444'
+                                    }}>
+                                        Consistency: {stats.consistency?.toFixed(1)}% 
+                                        <span style={{ fontSize: '0.8rem', marginLeft: '4px' }}>
+                                            {stats.consistency <= 15 ? '(Pass)' : '(Fail: <15%)'}
+                                        </span>
+                                    </span>
+                                </div>
+                                <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
+                                    <table style={{ width: '100%', fontSize: '0.85rem', borderCollapse: 'collapse' }}>
+                                        <thead style={{ background: 'rgba(255,255,255,0.05)', position: 'sticky', top: 0 }}>
+                                            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'left' }}>
+                                                <th style={{ padding: '6px' }}>Date</th>
+                                                <th style={{ padding: '6px', textAlign: 'right' }}>Gross</th>
+                                                <th style={{ padding: '6px', textAlign: 'right' }}>Deducted</th>
+                                                <th style={{ padding: '6px', textAlign: 'right' }}>Adjusted P&L</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {stats.dailyPnL.map((day: any, idx: number) => (
+                                                <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                                    <td style={{ padding: '6px' }}>{day.date}</td>
+                                                    <td style={{ padding: '6px', textAlign: 'right', color: day.gross >= 0 ? '#4ADE80' : '#F87171' }}>
+                                                        {day.gross >= 0 ? '+' : ''}{day.gross.toFixed(2)}
+                                                    </td>
+                                                    <td style={{ padding: '6px', textAlign: 'right', color: '#EF4444' }}>
+                                                        {day.deducted > 0 ? `-${day.deducted.toFixed(2)}` : '0.00'}
+                                                    </td>
+                                                    <td style={{ padding: '6px', textAlign: 'right', fontWeight: 600, color: day.adjusted >= 0 ? '#4ADE80' : '#F87171' }}>
+                                                        {day.adjusted >= 0 ? '+' : ''}{day.adjusted.toFixed(2)}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Payout Status */}
                         {!payoutEligible && (
