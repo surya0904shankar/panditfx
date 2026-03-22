@@ -318,7 +318,7 @@ export default function AffiliatePopup() {
           </SocialIconWrapper>
 
           <SocialIconWrapper>
-            <SocialIconButton href="https://www.youtube.com/@panditfx7" target="_blank" $bgColor="#ff0000" title="YouTube">
+            <SocialIconButton href="https://www.youtube.com/@panditfx77" target="_blank" $bgColor="#ff0000" title="YouTube">
               <YoutubeIcon size={24} fill="currentColor" />
             </SocialIconButton>
           </SocialIconWrapper>
