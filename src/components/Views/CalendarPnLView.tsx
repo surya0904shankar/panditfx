@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Save, Target, TrendingUp, History } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, Target, TrendingUp, History, Download, FileText } from 'lucide-react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { PnLData } from '@/types';
 import {
     CalendarWrapper,
@@ -477,6 +479,107 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         }
     };
 
+    const downloadPDF = () => {
+        try {
+            const doc = new jsPDF();
+            const pageWidth = doc.internal.pageSize.getWidth();
+            
+            // Title & Branding
+            doc.setFontSize(24);
+            doc.setTextColor(37, 99, 235); // Blue
+            doc.text("Trading Performance Report", 14, 25);
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            const reportDate = new Date().toLocaleString();
+            doc.text(`Generated: ${reportDate}`, 14, 33);
+            
+            doc.setLineWidth(0.5);
+            doc.setDrawColor(200, 200, 200);
+            doc.line(14, 38, pageWidth - 14, 38);
+
+            // Section 1: HFT Analysis Summary
+            doc.setFontSize(18);
+            doc.setTextColor(20, 20, 20);
+            doc.text("HFT Analysis Summary", 14, 55);
+
+            const summaryData = [
+                ["Status", payoutEligible ? "ELIGIBLE" : "INELIGIBLE"],
+                ["Total Trades", stats.totalTrades?.toString() || "0"],
+                ["Under 1 Minute", `${stats.underOneMinCount} (${stats.underOneMinPercentage?.toFixed(2)}%)`],
+                ["Total PnL", `$${stats.totalPnL?.toFixed(2) || "0.00"}`],
+                ["Adjusted PnL", `$${stats.adjustedPnL?.toFixed(2) || "0.00"}`],
+                ["Consistency Score", `${calendarStats.consistency?.toFixed(2)}%`]
+            ];
+
+            autoTable(doc, {
+                startY: 62,
+                head: [['Metric', 'Value']],
+                body: summaryData,
+                theme: 'striped',
+                headStyles: { fillColor: [37, 99, 235], fontSize: 12 },
+                styles: { fontSize: 11, cellPadding: 5 },
+                columnStyles: {
+                    1: { fontStyle: 'bold', textColor: [37, 99, 235] }
+                }
+            });
+
+            // Section 2: Daily Stats
+            const lastY = (doc as any).lastAutoTable.finalY || 100;
+            doc.setFontSize(18);
+            doc.text("Daily Performance", 14, lastY + 20);
+            
+            const dailyRows = (stats.dailyStats || []).map((day: any) => [
+                day.date,
+                `+$${day.totalProfit.toFixed(2)}`,
+                `-$${Math.abs(day.totalLoss).toFixed(2)}`,
+                `${day.netPnL >= 0 ? '+' : ''}$${day.netPnL.toFixed(2)}`
+            ]);
+
+            autoTable(doc, {
+                startY: lastY + 27,
+                head: [['Date', 'Profit', 'Loss', 'Net PnL']],
+                body: dailyRows,
+                theme: 'grid',
+                headStyles: { fillColor: [55, 65, 81], fontSize: 11 },
+                styles: { fontSize: 10, cellPadding: 4 },
+                columnStyles: {
+                    3: { fontStyle: 'bold' }
+                }
+            });
+
+            // Section 3: Trade History
+            doc.addPage();
+            doc.setFontSize(18);
+            doc.text("Full Trade History", 14, 20);
+
+            const historyRows = (stats.completedTrades || []).map((t: any) => [
+                t.symbol,
+                t.side.toUpperCase(),
+                t.timeStr, // User requested website format matching
+                t.durationFormatted,
+                (t.quantity * 0.01).toFixed(3),
+                `${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}`
+            ]);
+
+            autoTable(doc, {
+                startY: 28,
+                head: [['Pair', 'Side', 'Time', 'Duration', 'Lots', 'PnL']],
+                body: historyRows,
+                theme: 'striped',
+                headStyles: { fillColor: [37, 99, 235], fontSize: 9 },
+                styles: { fontSize: 8, cellPadding: 3 },
+                alternateRowStyles: { fillColor: [245, 247, 250] }
+            });
+
+            const fileName = `Trading_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(fileName);
+        } catch (err) {
+            console.error("PDF generation failed:", err);
+            alert("Failed to generate PDF. Please check console for details.");
+        }
+    };
+
     // Auto-save logic with Debounce to prevent lag with large JSON
     useEffect(() => {
         const savedJson = localStorage.getItem('hftCheckerJson');
@@ -646,6 +749,31 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                         >
                             <Target size={16} />
                             Daily Stats
+                        </button>
+
+                        <div style={{ flex: 1 }} />
+
+                        <button 
+                            onClick={downloadPDF}
+                            style={{
+                                padding: '8px 20px',
+                                borderRadius: '6px',
+                                border: '1px solid #2563EB',
+                                background: 'rgba(37, 99, 235, 0.1)',
+                                color: '#60A5FA',
+                                cursor: 'pointer',
+                                fontSize: '0.9rem',
+                                fontWeight: 600,
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px'
+                            }}
+                            onMouseOver={(e) => e.currentTarget.style.background = 'rgba(37, 99, 235, 0.2)'}
+                            onMouseOut={(e) => e.currentTarget.style.background = 'rgba(37, 99, 235, 0.1)'}
+                        >
+                            <Download size={16} />
+                            Download PDF
                         </button>
                     </div>
                 )}
