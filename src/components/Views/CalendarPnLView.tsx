@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Save, Target, TrendingUp } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Save, Target, TrendingUp, History } from 'lucide-react';
 import { PnLData } from '@/types';
 import {
     CalendarWrapper,
@@ -38,6 +38,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [pnlInput, setPnlInput] = useState('');
+
+    const [activeTab, setActiveTab] = useState<'analysis' | 'history' | 'daily'>('analysis');
 
     // HFT States
     const [jsonInput, setJsonInput] = useState('');
@@ -118,12 +120,12 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
         const consistency = totalProfit > 0 ? (highestProfitDay / totalProfit) * 100 : 0;
         const requiredProfit = highestProfitDay / 0.15;
-        console.log(requiredProfit, "requiredProfit")
+        /* console.log(requiredProfit, "requiredProfit")
         console.log(highestProfitDay, "highestProfitDay")
         console.log(totalProfit, "totalProfit")
         console.log(consistency, "consistency")
         console.log(monthlyDaysCount, "monthlyDaysCount")
-        console.log(totalMonthlyPnL, "totalMonthlyPnL")
+        console.log(totalMonthlyPnL, "totalMonthlyPnL") */
         return {
             monthlyTotal: totalMonthlyPnL,
             monthlyDays: monthlyDaysCount,
@@ -135,24 +137,49 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
     // FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
     // FIXED HFT DETECTION - Properly matching entries with exits using actual execution times
+    const formatDisplayTime = (timestamp: number) => {
+        const d = new Date(timestamp);
+        return d.toLocaleString('en-US', {
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        }).replace(/\//g, '/').replace(',', ',');
+    };
+
+    const adjustTradingTime = (time: number) => {
+        // Subtract 2 hours (2 * 60 * 60 * 1000 ms) for 2:00 AM UTC reset
+        return new Date(time - 2 * 60 * 60 * 1000).toLocaleString();
+    };
+
     const checkHFTRules = (orders: any[]) => {
         // Step 1: Get ALL filled orders with CORRECT execution timestamps
         // Use updated_at for execution time (especially important for stop loss fills)
         const filledOrders = orders
             .filter(o => o.status === "filled")
-            .map(o => ({
-                // CRITICAL FIX: Use updated_at for actual execution/fill time
-                time: new Date(o.updated_at).getTime(),
-                timeStr: new Date(o.updated_at).toLocaleString(),
-                createdTime: new Date(o.created_at).getTime(),
-                createdTimeStr: new Date(o.created_at).toLocaleString(),
-                side: o.side.toLowerCase(),
-                id: o.order_id,
-                symbol: o.trading_pair,  // Trading pair/symbol
-                quantity: parseFloat(o.quantity),
-                price: parseFloat(o.price),
-                order_type: o.order_type
-            }))
+            .map(o => {
+                // Ensure the date string is parsed as UTC if it doesn't specify a timezone
+                const updatedAt = (o.updated_at && !o.updated_at.includes('Z') && !o.updated_at.includes('+')) 
+                    ? o.updated_at.replace(' ', 'T') + 'Z' 
+                    : o.updated_at;
+                const createdAt = (o.created_at && !o.created_at.includes('Z') && !o.created_at.includes('+')) 
+                    ? o.created_at.replace(' ', 'T') + 'Z' 
+                    : o.created_at;
+
+                return {
+                    time: new Date(updatedAt).getTime(),
+                    timeStr: formatDisplayTime(new Date(updatedAt).getTime()),
+                    createdTime: new Date(createdAt).getTime(),
+                    createdTimeStr: formatDisplayTime(new Date(createdAt).getTime()),
+                    side: o.side.toLowerCase(),
+                    id: o.order_id,
+                    symbol: o.trading_pair,
+                    quantity: parseFloat(o.quantity),
+                    price: parseFloat(o.price),
+                    order_type: o.order_type
+                };
+            })
             .sort((a, b) => a.time - b.time);
 
         console.log(`Found ${filledOrders.length} filled orders`);
@@ -185,8 +212,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
                 completedTrades.push({
                     entryTime: entry.timeStr,
+                    entryTimeObj: entry.time,
                     entryCreatedTime: entry.createdTimeStr,
                     exitTime: exit.timeStr,
+                    exitTimeObj: exit.time,
                     exitCreatedTime: exit.createdTimeStr,
                     entryId: entry.id,
                     exitId: exit.id,
@@ -232,8 +261,10 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
                     completedTrades.push({
                         entryTime: entry.timeStr,
+                        entryTimeObj: entry.time,
                         entryCreatedTime: entry.createdTimeStr,
                         exitTime: bestMatch.timeStr,
+                        exitTimeObj: bestMatch.time,
                         exitCreatedTime: bestMatch.createdTimeStr,
                         entryId: entry.id,
                         exitId: bestMatch.id,
@@ -347,6 +378,43 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             });
         }
 
+        // Step 4: Sort by latest first
+        completedTrades.sort((a, b) => b.exitTimeObj - a.exitTimeObj);
+
+        // Step 5: Calculate Daily Stats (using 2 AM UTC offset)
+        const dailyStatsMap = new Map<string, any>();
+        completedTrades.forEach(trade => {
+            // Adjust the exit time by -2 hours UTC
+            const tDate = new Date(trade.exitTimeObj - 2 * 60 * 60 * 1000);
+            
+            // CRITICAL: Use UTC getters to avoid local timezone shifting
+            const y = tDate.getUTCFullYear();
+            const m = tDate.getUTCMonth();
+            const d = tDate.getUTCDate();
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const dateStr = `${monthNames[m]} ${String(d).padStart(2, '0')}, ${y}`;
+
+            if (!dailyStatsMap.has(dateStr)) {
+                dailyStatsMap.set(dateStr, {
+                    date: dateStr,
+                    netPnL: 0,
+                    totalProfit: 0,
+                    totalLoss: 0,
+                    tradeCount: 0,
+                    sortTime: new Date(y, m, d).getTime()
+                });
+            }
+
+            const dayData = dailyStatsMap.get(dateStr);
+            dayData.netPnL += trade.pnl;
+            if (trade.pnl > 0) dayData.totalProfit += trade.pnl;
+            else dayData.totalLoss += trade.pnl;
+            dayData.tradeCount += 1;
+        });
+
+        const dailyStats = Array.from(dailyStatsMap.values())
+            .sort((a, b) => b.sortTime - a.sortTime);
+
         return {
             hftViolations,
             underOneMinPercentage,
@@ -357,7 +425,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             underOneMinTrades,
             underOneMinProfit,
             totalPnL,
-            adjustedPnL
+            adjustedPnL,
+            dailyStats
         };
     };
 
@@ -375,22 +444,29 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     const handleCheckHFT = () => {
         try {
             setHftError('');
-            const parsed = JSON.parse(jsonInput);
-            const result = checkHFTRules(parsed);
+            // Optional: Show loading state if JSON is huge?
+            
+            // Use setTimeout to allow UI to breathe before heavy calculation
+            setTimeout(() => {
+                const parsed = JSON.parse(jsonInput);
+                const result = checkHFTRules(parsed);
 
-            setHftResult(result.hftViolations);
-            setUnderOneMinPercentage(result.underOneMinPercentage);
-            setPayoutEligible(result.isPayoutEligible);
+                setHftResult(result.hftViolations);
+                setUnderOneMinPercentage(result.underOneMinPercentage);
+                setPayoutEligible(result.isPayoutEligible);
 
-            setStats({
-                totalTrades: result.totalTrades,
-                underOneMinCount: result.underOneMinCount,
-                underOneMinPercentage: result.underOneMinPercentage,
-                underOneMinTrades: result.underOneMinTrades,
-                underOneMinProfit: result.underOneMinProfit,
-                totalPnL: result.totalPnL,
-                adjustedPnL: result.adjustedPnL
-            });
+                setStats({
+                    totalTrades: result.totalTrades,
+                    underOneMinCount: result.underOneMinCount,
+                    underOneMinPercentage: result.underOneMinPercentage,
+                    underOneMinTrades: result.underOneMinTrades,
+                    underOneMinProfit: result.underOneMinProfit,
+                    totalPnL: result.totalPnL,
+                    adjustedPnL: result.adjustedPnL,
+                    completedTrades: result.completedTrades,
+                    dailyStats: result.dailyStats
+                });
+            }, 50);
 
         } catch (error) {
             setHftError('Invalid JSON ❌');
@@ -401,8 +477,33 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         }
     };
 
+    // Auto-save logic with Debounce to prevent lag with large JSON
+    useEffect(() => {
+        const savedJson = localStorage.getItem('hftCheckerJson');
+        if (savedJson && !jsonInput) {
+            setJsonInput(savedJson);
+        }
+    }, []);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (jsonInput) {
+                localStorage.setItem('hftCheckerJson', jsonInput);
+            }
+        }, 1000); // Save after 1 second of inactivity
+
+        return () => clearTimeout(timer);
+    }, [jsonInput]);
+
+    // Effect to trigger check AFTER initial load
+    useEffect(() => {
+        if (jsonInput && stats.totalTrades === undefined) {
+             handleCheckHFT();
+        }
+    }, [jsonInput, stats.totalTrades]);
+
     const todayStr = formatDateStr(new Date());
-    const calendarStats = calculateStats();
+    const calendarStats = useMemo(() => calculateStats(), [pnlData, currentDate]);
 
     return (
         <CalendarWrapper>
@@ -473,230 +574,393 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                 }}>
                     Check HFT & Trade Duration
                 </button>
+                
+                
+                {jsonInput && !hftError && stats.totalTrades > 0 && (
+                    <div style={{
+                        marginTop: '16px',
+                        display: 'flex',
+                        gap: '4px',
+                        background: 'rgba(0,0,0,0.2)',
+                        padding: '4px',
+                        borderRadius: '8px',
+                        width: 'fit-content',
+                        border: '1px solid rgba(255,255,255,0.05)'
+                    }}>
+                        <button 
+                            onClick={() => setActiveTab('analysis')}
+                            style={{
+                                padding: '8px 20px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: activeTab === 'analysis' ? '#2563EB' : 'transparent',
+                                color: activeTab === 'analysis' ? '#fff' : '#A1A1AA',
+                                cursor: 'pointer',
+                                fontSize: '0.9rem',
+                                fontWeight: 600,
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px'
+                            }}
+                        >
+                            <TrendingUp size={16} />
+                            HFT Analysis
+                        </button>
+                        <button 
+                            onClick={() => setActiveTab('history')}
+                            style={{
+                                padding: '8px 20px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: activeTab === 'history' ? '#2563EB' : 'transparent',
+                                color: activeTab === 'history' ? '#fff' : '#A1A1AA',
+                                cursor: 'pointer',
+                                fontSize: '0.9rem',
+                                fontWeight: 600,
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px'
+                            }}
+                        >
+                            <History size={16} />
+                            Trade History
+                        </button>
+                        <button 
+                            onClick={() => setActiveTab('daily')}
+                            style={{
+                                padding: '8px 20px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: activeTab === 'daily' ? '#2563EB' : 'transparent',
+                                color: activeTab === 'daily' ? '#fff' : '#A1A1AA',
+                                cursor: 'pointer',
+                                fontSize: '0.9rem',
+                                fontWeight: 600,
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px'
+                            }}
+                        >
+                            <Target size={16} />
+                            Daily Stats
+                        </button>
+                    </div>
+                )}
 
                 {hftError && <div style={{ color: '#EF4444', marginTop: '8px' }}>{hftError}</div>}
 
                 {jsonInput && !hftError && stats.totalTrades > 0 && (
                     <>
-                        {/* HFT Results first */}
-                        {hftResult.length > 0 ? (
-                            <div style={{ marginTop: '16px' }}>
-                                <div style={{ color: '#EF4444', fontWeight: 600, marginBottom: '8px' }}>
-                                    ⚠️ HFT Pattern Violations Found: {hftResult.length}
-                                </div>
-
-                                {hftResult.map((v, i) => (
-                                    <div key={i} style={{
-                                        marginTop: '8px',
-                                        padding: '12px',
-                                        background: '#1a1a1a',
-                                        borderRadius: '8px',
-                                        border: '1px solid #EF4444'
-                                    }}>
-                                        <div><b>{v.type}</b> ({v.count} trades in 3 min)</div>
-                                        <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
-                                            {v.start} → {v.end}
+                        {/* Tab Content: Analysis */}
+                        {activeTab === 'analysis' && (
+                            <div style={{ animation: 'fadeIn 0.3s ease-in-out' }}>
+                                {/* HFT Results first */}
+                                {hftResult.length > 0 ? (
+                                    <div style={{ marginTop: '16px' }}>
+                                        <div style={{ color: '#EF4444', fontWeight: 600, marginBottom: '8px' }}>
+                                            ⚠️ HFT Pattern Violations Found: {hftResult.length}
                                         </div>
-                                        <details style={{ marginTop: '8px' }}>
-                                            <summary style={{ fontSize: '0.85rem', cursor: 'pointer', color: '#888' }}>
-                                                View trade details
-                                            </summary>
-                                            <div style={{ marginTop: '8px', fontSize: '0.8rem' }}>
-                                                {v.trades.map((t: any, idx: number) => (
-                                                    <div key={idx} style={{
-                                                        padding: '4px 0',
-                                                        borderBottom: idx < v.trades.length - 1 ? '1px solid #333' : 'none'
-                                                    }}>
-                                                        ID: {t.id} | {t.side.toUpperCase()} | {t.symbol} | {t.timeStr}
+
+                                        {hftResult.map((v, i) => (
+                                            <div key={i} style={{
+                                                marginTop: '8px',
+                                                padding: '12px',
+                                                background: '#1a1a1a',
+                                                borderRadius: '8px',
+                                                border: '1px solid #EF4444'
+                                            }}>
+                                                <div><b>{v.type}</b> ({v.count} trades in 3 min)</div>
+                                                <div style={{ fontSize: '0.85rem', color: '#A1A1AA', marginTop: '4px' }}>
+                                                    {v.start} → {v.end}
+                                                </div>
+                                                <details style={{ marginTop: '8px' }}>
+                                                    <summary style={{ fontSize: '0.85rem', cursor: 'pointer', color: '#888' }}>
+                                                        View trade details
+                                                    </summary>
+                                                    <div style={{ marginTop: '8px', fontSize: '0.8rem' }}>
+                                                        {v.trades.map((t: any, idx: number) => (
+                                                            <div key={idx} style={{
+                                                                padding: '4px 0',
+                                                                borderBottom: idx < v.trades.length - 1 ? '1px solid #333' : 'none'
+                                                            }}>
+                                                                ID: {t.id} | {t.side.toUpperCase()} | {t.symbol} | {t.timeStr}
+                                                            </div>
+                                                        ))}
                                                     </div>
-                                                ))}
+                                                </details>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div style={{
+                                        color: '#22C55E',
+                                        marginTop: '12px',
+                                        padding: '12px',
+                                        background: 'rgba(34,197,94,0.1)',
+                                        borderRadius: '8px',
+                                        textAlign: 'center',
+                                        border: '1px solid rgba(34,197,94,0.2)'
+                                    }}>
+                                        ✅ No HFT Pattern Violations
+                                    </div>
+                                )}
+
+                                {/* Under 1 Minute Trade Stats */}
+                                <div style={{
+                                    marginTop: '16px',
+                                    padding: '16px',
+                                    background: 'rgba(0,0,0,0.3)',
+                                    borderRadius: '12px',
+                                    border: '1px solid rgba(255,255,255,0.1)'
+                                }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                        <span style={{ fontWeight: 500, color: '#A1A1AA' }}>⏱️ Trades Under 1 Minute:</span>
+                                        <span style={{
+                                            fontWeight: 700,
+                                            fontSize: '1.2rem',
+                                            color: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444'
+                                        }}>
+                                            {underOneMinPercentage.toFixed(2)}%
+                                        </span>
+                                    </div>
+
+                                    <div style={{
+                                        background: 'rgba(0, 0, 0, 0.4)',
+                                        padding: '16px',
+                                        borderRadius: '12px',
+                                        border: '1px solid rgba(255, 255, 255, 0.05)',
+                                        marginBottom: '12px',
+                                        marginTop: '12px'
+                                    }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                            <span style={{ color: '#A1A1AA' }}>Gross Total P&L:</span>
+                                            <span style={{ fontWeight: 600, color: stats.totalPnL >= 0 ? '#4ADE80' : '#F87171' }}>
+                                                {stats.totalPnL >= 0 ? '+' : ''}{stats.totalPnL?.toFixed(2)}
+                                            </span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                            <span style={{ color: '#A1A1AA' }}>Deducted Profit ({"<"}1m Wins):</span>
+                                            <span style={{ fontWeight: 600, color: '#EF4444' }}>
+                                                -{stats.underOneMinProfit?.toFixed(2) || '0.00'}
+                                            </span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '12px', marginTop: '8px' }}>
+                                            <span style={{ fontWeight: 600, color: '#fff' }}>Adjusted Eligible P&L:</span>
+                                            <span style={{ fontWeight: 800, color: stats.adjustedPnL >= 0 ? '#4ADE80' : '#F87171', fontSize: '1.2rem' }}>
+                                                {stats.adjustedPnL >= 0 ? '+' : ''}{stats.adjustedPnL?.toFixed(2)}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div style={{
+                                        width: '100%',
+                                        height: '10px',
+                                        background: 'rgba(255,255,255,0.05)',
+                                        borderRadius: '5px',
+                                        overflow: 'hidden',
+                                        marginBottom: '8px'
+                                    }}>
+                                        <div style={{
+                                            width: `${Math.min(underOneMinPercentage, 100)}%`,
+                                            height: '100%',
+                                            background: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444',
+                                            transition: 'width 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                                        }} />
+                                    </div>
+
+                                    <div style={{
+                                        fontSize: '0.9rem',
+                                        color: '#71717A',
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        marginBottom: '16px'
+                                    }}>
+                                        <span>Limit: {'<'}10%</span>
+                                        <span>
+                                            {stats.underOneMinCount} of {stats.totalTrades} trades
+                                        </span>
+                                    </div>
+
+                                    {stats.underOneMinCount > 0 && (
+                                        <details style={{ marginTop: '12px' }}>
+                                            <summary style={{ 
+                                                fontSize: '0.85rem', 
+                                                cursor: 'pointer', 
+                                                color: '#60A5FA',
+                                                fontWeight: 600,
+                                                listStyle: 'none',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px'
+                                            }}>
+                                                <TrendingUp size={14} />
+                                                Click here to see which trades are under 1 min
+                                            </summary>
+                                            <div style={{ 
+                                                marginTop: '12px', 
+                                                fontSize: '0.8rem', 
+                                                background: 'rgba(0,0,0,0.3)', 
+                                                borderRadius: '8px', 
+                                                overflow: 'hidden',
+                                                border: '1px solid rgba(255,255,255,0.05)'
+                                            }}>
+                                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                                    <thead style={{ background: 'rgba(255,255,255,0.05)' }}>
+                                                        <tr>
+                                                            <th style={{ padding: '8px', textAlign: 'left', color: '#A1A1AA' }}>Pair</th>
+                                                            <th style={{ padding: '8px', textAlign: 'left', color: '#A1A1AA' }}>Duration</th>
+                                                            <th style={{ padding: '8px', textAlign: 'left', color: '#A1A1AA' }}>Lots</th>
+                                                            <th style={{ padding: '8px', textAlign: 'right', color: '#A1A1AA' }}>PnL</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {stats.underOneMinTrades?.map((t: any, idx: number) => (
+                                                            <tr key={idx} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                                                                <td style={{ padding: '8px', color: '#fff' }}>{t.symbol}</td>
+                                                                <td style={{ padding: '8px', color: '#F87171' }}>{Math.round(t.durationSeconds)}s</td>
+                                                                <td style={{ padding: '8px', color: '#fff' }}>{(t.quantity * 0.01).toFixed(3)}</td>
+                                                                <td style={{ padding: '8px', textAlign: 'right', color: t.pnl >= 0 ? '#4ADE80' : '#F87171', fontWeight: 600 }}>
+                                                                    {t.pnl >= 0 ? '+' : ''}{t.pnl.toFixed(2)}
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
                                             </div>
                                         </details>
+                                    )}
+                                </div>
+
+                                {/* Payout Status */}
+                                {jsonInput && stats.totalTrades > 0 && (
+                                    <div style={{
+                                        marginTop: '16px',
+                                        padding: '20px',
+                                        background: !payoutEligible ? 'rgba(239, 68, 68, 0.08)' : 'rgba(34, 197, 94, 0.08)',
+                                        border: `1px solid ${!payoutEligible ? '#EF4444' : '#22C55E'}`,
+                                        borderRadius: '16px',
+                                        textAlign: 'center'
+                                    }}>
+                                        <div style={{ 
+                                            fontWeight: 800, 
+                                            fontSize: '1.25rem', 
+                                            marginBottom: '8px',
+                                            color: !payoutEligible ? '#EF4444' : '#22C55E' 
+                                        }}>
+                                            {!payoutEligible ? '⛔ PAYOUT REJECTED' : '✅ PAYOUT ELIGIBLE'}
+                                        </div>
+                                        <div style={{ fontSize: '1rem', color: '#A1A1AA', marginBottom: '16px' }}>
+                                            {!payoutEligible 
+                                                ? `${underOneMinPercentage.toFixed(2)}% of trades are under 1 minute (limit is 10%)`
+                                                : `Your trades duration consistency is within the required limits.`}
+                                        </div>
+                                        {!payoutEligible && (
+                                            <div style={{
+                                                background: 'rgba(239, 68, 68, 0.15)',
+                                                padding: '12px',
+                                                borderRadius: '10px',
+                                                fontWeight: 600,
+                                                color: '#fff',
+                                                fontSize: '0.95rem'
+                                            }}>
+                                                💡 Need {Math.max(0, Math.floor(10 * stats.underOneMinCount - stats.totalTrades + 1))} more trades ({">"}1m) to become eligible.
+                                            </div>
+                                        )}
                                     </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div style={{
-                                color: '#22C55E',
-                                marginTop: '12px',
-                                padding: '8px',
-                                background: 'rgba(34,197,94,0.1)',
-                                borderRadius: '6px',
-                                textAlign: 'center'
-                            }}>
-                                ✅ No HFT Pattern Violations
+                                )}
                             </div>
                         )}
 
-                        {/* Under 1 Minute Trade Stats */}
-                        <div style={{
-                            marginTop: '16px',
-                            padding: '12px',
-                            background: 'rgba(0,0,0,0.3)',
-                            borderRadius: '8px',
-                            border: '1px solid rgba(255,255,255,0.1)'
-                        }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                <span style={{ fontWeight: 500 }}>⏱️ Trades Under 1 Minute:</span>
-                                <span style={{
-                                    fontWeight: 600,
-                                    color: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444'
-                                }}>
-                                    {underOneMinPercentage.toFixed(2)}%
-                                </span>
-                            </div>
-
-                            <div style={{
-                                background: 'rgba(239, 68, 68, 0.1)',
-                                padding: '12px',
-                                borderRadius: '8px',
-                                border: '1px solid rgba(239, 68, 68, 0.3)',
-                                marginBottom: '12px',
-                                marginTop: '12px'
-                            }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                    <span style={{ fontWeight: 500, color: '#F87171' }}>Gross Total P&L:</span>
-                                    <span style={{ fontWeight: 600, color: stats.totalPnL >= 0 ? '#4ADE80' : '#F87171' }}>
-                                        {stats.totalPnL >= 0 ? '+' : ''}{stats.totalPnL?.toFixed(2)}
-                                    </span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                                    <span style={{ fontWeight: 500, color: '#Fca5a5' }}>Deducted Profit ({"<"}1m Wins):</span>
-                                    <span style={{ fontWeight: 600, color: '#EF4444' }}>
-                                        -{stats.underOneMinProfit?.toFixed(2) || '0.00'}
-                                    </span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid rgba(239, 68, 68, 0.3)', paddingTop: '8px', marginTop: '4px' }}>
-                                    <span style={{ fontWeight: 600, color: '#F87171' }}>Adjusted Eligible P&L:</span>
-                                    <span style={{ fontWeight: 700, color: stats.adjustedPnL >= 0 ? '#4ADE80' : '#F87171', fontSize: '1.05rem' }}>
-                                        {stats.adjustedPnL >= 0 ? '+' : ''}{stats.adjustedPnL?.toFixed(2)}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div style={{
-                                width: '100%',
-                                height: '8px',
-                                background: 'rgba(255,255,255,0.1)',
-                                borderRadius: '4px',
-                                overflow: 'hidden',
-                                marginBottom: '8px'
-                            }}>
-                                <div style={{
-                                    width: `${Math.min(underOneMinPercentage, 100)}%`,
-                                    height: '100%',
-                                    background: underOneMinPercentage < 10 ? '#22C55E' : '#EF4444',
-                                    transition: 'width 0.3s ease'
-                                }} />
-                            </div>
-
-                            <div style={{
-                                fontSize: '0.9rem',
-                                color: '#A1A1AA',
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                marginBottom: '16px'
-                            }}>
-                                <span>Target: {'<'}10%</span>
-                                <span>
-                                    {stats.underOneMinCount} of {stats.totalTrades} trades
-                                </span>
-                            </div>
-
-                            {/* Under 1 Minute Trade Details Table */}
-                            {stats.underOneMinCount > 0 && (
+                        {/* Tab Content: History */}
+                        {activeTab === 'history' && (
+                            <div style={{ animation: 'fadeIn 0.3s ease-in-out' }}>
                                 <div style={{
                                     marginTop: '16px',
                                     border: '1px solid rgba(255,255,255,0.1)',
-                                    borderRadius: '8px',
-                                    overflow: 'hidden'
+                                    borderRadius: '12px',
+                                    overflow: 'hidden',
+                                    background: 'rgba(0,0,0,0.2)'
                                 }}>
                                     <div style={{
-                                        background: 'rgba(255,255,255,0.05)',
-                                        padding: '10px',
-                                        fontWeight: 600,
-                                        fontSize: '0.9rem',
-                                        borderBottom: '1px solid rgba(255,255,255,0.1)'
+                                        background: 'rgba(37, 99, 235, 0.1)',
+                                        padding: '16px',
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        borderBottom: '1px solid rgba(255,255,255,0.1)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '10px',
+                                        color: '#60A5FA'
                                     }}>
-                                        📋 Under 1 Minute Trade Details
+                                        <History size={18} />
+                                        Full Trading History ({stats.completedTrades?.length || 0} Trades)
                                     </div>
                                     <div style={{
-                                        maxHeight: '300px',
+                                        maxHeight: '500px',
                                         overflowY: 'auto'
                                     }}>
                                         <table style={{
                                             width: '100%',
                                             borderCollapse: 'collapse',
-                                            fontSize: '0.85rem'
+                                            fontSize: '0.9rem'
                                         }}>
                                             <thead style={{
-                                                background: 'rgba(0,0,0,0.3)',
+                                                background: 'rgba(0,0,0,0.5)',
                                                 position: 'sticky',
-                                                top: 0
+                                                top: 0,
+                                                zIndex: 1
                                             }}>
                                                 <tr>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Duration</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Side</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Qty</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Entry</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Exit</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Entry ID</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Exit ID</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>Exit Type</th>
-                                                    <th style={{ padding: '8px', textAlign: 'left' }}>P&L</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Pair</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Side</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Open Time</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Close Time</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Duration</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Lots</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>P&L</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {stats.underOneMinTrades?.map((trade: any, index: number) => (
+                                                {stats.completedTrades?.map((trade: any, index: number) => (
                                                     <tr key={index} style={{
                                                         borderTop: '1px solid rgba(255,255,255,0.05)',
-                                                        background: index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent'
+                                                        background: index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent',
+                                                        transition: 'background 0.2s'
                                                     }}>
-                                                        <td style={{ padding: '8px' }}>
+                                                        <td style={{ padding: '12px 10px', fontWeight: 600, color: '#fff' }}>{trade.symbol}</td>
+                                                        <td style={{ padding: '12px 10px' }}>
                                                             <span style={{
-                                                                background: '#EF4444',
-                                                                color: 'white',
-                                                                padding: '2px 6px',
-                                                                borderRadius: '4px',
+                                                                color: trade.side === 'BUY' ? '#4ADE80' : '#F87171',
+                                                                fontWeight: 700,
                                                                 fontSize: '0.75rem',
-                                                                fontWeight: 600
-                                                            }}>
-                                                                {trade.durationFormatted}
-                                                            </span>
-                                                        </td>
-                                                        <td style={{ padding: '8px' }}>
-                                                            <span style={{
-                                                                color: trade.side === 'LONG' ? '#22C55E' : '#EF4444',
-                                                                fontWeight: 600
+                                                                background: trade.side === 'BUY' ? 'rgba(74, 222, 128, 0.1)' : 'rgba(248, 113, 113, 0.1)',
+                                                                padding: '4px 8px',
+                                                                borderRadius: '6px',
+                                                                textTransform: 'uppercase'
                                                             }}>
                                                                 {trade.side}
                                                             </span>
                                                         </td>
-                                                        <td style={{ padding: '8px' }}>{trade.quantity.toFixed(2) * 0.01}</td>
-                                                        <td style={{ padding: '8px' }}>${trade.entryPrice.toFixed(2)}</td>
-                                                        <td style={{ padding: '8px' }}>${trade.exitPrice.toFixed(2)}</td>
-                                                        <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
-                                                            {trade.entryId}
+                                                        <td style={{ padding: '12px 10px', color: '#A1A1AA', fontSize: '0.75rem', fontFamily: 'monospace' }}>
+                                                            {trade.entryTime}
                                                         </td>
-                                                        <td style={{ padding: '8px', fontFamily: 'monospace', fontSize: '0.75rem' }}>
-                                                            {trade.exitId}
+                                                        <td style={{ padding: '12px 10px', color: '#A1A1AA', fontSize: '0.75rem', fontFamily: 'monospace' }}>
+                                                            {trade.exitTime}
                                                         </td>
-                                                        <td style={{ padding: '8px' }}>
-                                                            <span style={{
-                                                                background: trade.exitType === 'stop_loss' ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)',
-                                                                color: trade.exitType === 'stop_loss' ? '#EF4444' : '#22C55E',
-                                                                padding: '2px 6px',
-                                                                borderRadius: '4px',
-                                                                fontSize: '0.75rem',
-                                                                textTransform: 'uppercase'
-                                                            }}>
-                                                                {trade.exitType}
-                                                            </span>
+                                                        <td style={{ padding: '12px 10px', color: '#fff' }}>
+                                                            {trade.durationFormatted}
+                                                        </td>
+                                                        <td style={{ padding: '12px 10px', color: '#fff', fontWeight: 500 }}>
+                                                            {(trade.quantity * 0.01).toFixed(3)}
                                                         </td>
                                                         <td style={{
-                                                            padding: '8px',
-                                                            color: trade.pnl >= 0 ? '#22C55E' : '#EF4444',
-                                                            fontWeight: 600
+                                                            padding: '12px 10px',
+                                                            color: trade.pnl >= 0 ? '#4ADE80' : '#F87171',
+                                                            fontWeight: 800,
+                                                            fontSize: '1rem'
                                                         }}>
                                                             {trade.pnl >= 0 ? '+' : ''}{trade.pnl.toFixed(2)}
                                                         </td>
@@ -706,38 +970,85 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                                         </table>
                                     </div>
                                 </div>
-                            )}
-                        </div>
-
-                        {/* Payout Status */}
-                        {!payoutEligible && (
-                            <div style={{
-                                marginTop: '12px',
-                                padding: '16px',
-                                background: 'rgba(239,68,68,0.1)',
-                                border: '1px solid #EF4444',
-                                borderRadius: '12px',
-                                color: '#EF4444',
-                                textAlign: 'center'
-                            }}>
-                                <div style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '8px' }}>
-                                    ⛔ PAYOUT REJECTED
-                                </div>
-                                <div style={{ fontSize: '0.95rem', marginBottom: '12px' }}>
-                                    {underOneMinPercentage.toFixed(2)}% of trades are under 1 minute (limit is 10%)
-                                </div>
-                                <div style={{
-                                    background: 'rgba(239, 68, 68, 0.2)',
-                                    padding: '10px',
-                                    borderRadius: '8px',
-                                    fontWeight: 600,
-                                    color: '#fff'
-                                }}>
-                                    💡 You need to complete {Math.max(0, Math.floor(10 * stats.underOneMinCount - stats.totalTrades + 1))} more trades (over 1 min duration) to become eligible.
-                                </div>
                             </div>
                         )}
 
+                        {/* Tab Content: Daily Stats */}
+                        {activeTab === 'daily' && (
+                            <div style={{ animation: 'fadeIn 0.3s ease-in-out' }}>
+                                <div style={{
+                                    marginTop: '16px',
+                                    border: '1px solid rgba(255,255,255,0.1)',
+                                    borderRadius: '12px',
+                                    overflow: 'hidden',
+                                    background: 'rgba(0,0,0,0.2)'
+                                }}>
+                                    <div style={{
+                                        background: 'rgba(37, 99, 235, 0.1)',
+                                        padding: '16px',
+                                        fontWeight: 700,
+                                        fontSize: '1rem',
+                                        borderBottom: '1px solid rgba(255,255,255,0.1)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '10px',
+                                        color: '#60A5FA'
+                                    }}>
+                                        <Target size={18} />
+                                        Daily Stats (Net Profit / Loss / Net P&L)
+                                    </div>
+                                    <div style={{
+                                        maxHeight: '500px',
+                                        overflowY: 'auto'
+                                    }}>
+                                        <table style={{
+                                            width: '100%',
+                                            borderCollapse: 'collapse',
+                                            fontSize: '0.9rem'
+                                        }}>
+                                            <thead style={{
+                                                background: 'rgba(0,0,0,0.5)',
+                                                position: 'sticky',
+                                                top: 0,
+                                                zIndex: 1
+                                            }}>
+                                                <tr>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Date (Trading Day)</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Net Profit</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Net Loss</th>
+                                                    <th style={{ padding: '12px 10px', textAlign: 'right', color: '#A1A1AA', fontWeight: 600 }}>Total Net P&L</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {stats.dailyStats?.map((day: any, index: number) => (
+                                                    <tr key={index} style={{
+                                                        borderTop: '1px solid rgba(255,255,255,0.05)',
+                                                        background: index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent',
+                                                        transition: 'background 0.2s'
+                                                    }}>
+                                                        <td style={{ padding: '12px 10px', fontWeight: 600, color: '#fff' }}>{day.date}</td>
+                                                        <td style={{ padding: '12px 10px', color: '#4ADE80', fontWeight: 500 }}>
+                                                            {day.totalProfit > 0 ? '+' : ''}{day.totalProfit.toFixed(2)}
+                                                        </td>
+                                                        <td style={{ padding: '12px 10px', color: '#F87171', fontWeight: 500 }}>
+                                                            {day.totalLoss.toFixed(2)}
+                                                        </td>
+                                                        <td style={{ 
+                                                            padding: '12px 10px', 
+                                                            textAlign: 'right', 
+                                                            fontWeight: 700,
+                                                            color: day.netPnL >= 0 ? '#4ADE80' : '#F87171'
+                                                        }}>
+                                                            {day.netPnL >= 0 ? '+' : ''}{day.netPnL.toFixed(2)}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </>
                 )}
             </div>
@@ -782,7 +1093,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             color: calendarStats.consistency <= 15 ? '#22C55E' : '#EF4444',
                             marginLeft: '8px'
                         }}>
-                            {calendarStats.consistency <= 15 ? '(Pass)' : '(Target: <15%)'}
+                            {calendarStats.consistency <= 15 ? '(Pass)' : '(Target: {"<"}15%)'}
                         </span>
                     </StatValue>
                 </StatItem>
