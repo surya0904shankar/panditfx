@@ -46,6 +46,7 @@ interface HFTStats {
     totalPnL: number;
     adjustedPnL: number;
     dailyStats: any[];
+    unmatchedTrades: any[];
 }
 
 // Optimization: Sub-components moved out of main component and memoized
@@ -371,6 +372,65 @@ const TradeHistoryTable = React.memo(({ trades }: { trades: any[] }) => {
     );
 });
 
+const UnmatchedTradesTable = React.memo(({ trades }: { trades: any[] }) => {
+    if (!trades || trades.length === 0) {
+        return (
+            <div style={{ marginTop: '16px', padding: '16px', background: 'rgba(34,197,94,0.1)', color: '#22C55E', borderRadius: '8px', textAlign: 'center', border: '1px solid rgba(34,197,94,0.2)' }}>
+                ✅ Awesome! You have no open or unmatched trades.
+            </div>
+        );
+    }
+    return (
+        <div style={{ animation: 'fadeIn 0.3s ease-in-out' }}>
+            <div style={{
+                marginTop: '16px', border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '12px', overflow: 'hidden', background: 'rgba(0,0,0,0.2)'
+            }}>
+                <div style={{
+                    background: 'rgba(245, 158, 11, 0.1)', padding: '16px', fontWeight: 700, fontSize: '1rem',
+                    borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center',
+                    gap: '10px', color: '#F59E0B'
+                }}>
+                    <History size={18} />
+                    Open Positions / Unmatched Trades ({trades.length})
+                </div>
+                <div style={{ maxHeight: '500px', overflowY: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+                        <thead style={{ background: 'rgba(0,0,0,0.5)', position: 'sticky', top: 0, zIndex: 1 }}>
+                            <tr>
+                                <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Pair</th>
+                                <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Side</th>
+                                <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Open Time</th>
+                                <th style={{ padding: '12px 10px', textAlign: 'left', color: '#A1A1AA', fontWeight: 600 }}>Remaining Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {trades.map((trade: any, index: number) => (
+                                <tr key={index} style={{
+                                    borderTop: '1px solid rgba(255,255,255,0.05)',
+                                    background: index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent'
+                                }}>
+                                    <td style={{ padding: '12px 10px', fontWeight: 600, color: '#fff' }}>{trade.symbol}</td>
+                                    <td style={{ padding: '12px 10px' }}>
+                                        <span style={{
+                                            color: String(trade.side).toUpperCase() === 'BUY' ? '#4ADE80' : '#F87171',
+                                            fontWeight: 700, fontSize: '0.75rem',
+                                            background: String(trade.side).toUpperCase() === 'BUY' ? 'rgba(74, 222, 128, 0.1)' : 'rgba(248, 113, 113, 0.1)',
+                                            padding: '4px 8px', borderRadius: '6px', textTransform: 'uppercase'
+                                        }}>{trade.side}</span>
+                                    </td>
+                                    <td style={{ padding: '12px 10px', color: '#A1A1AA', fontSize: '0.75rem', fontFamily: 'monospace' }}>{trade.timeStr}</td>
+                                    <td style={{ padding: '12px 10px', color: '#fff' }}>{(trade.remainingQty * 0.01).toFixed(3)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
+});
+
 const DailyStatsTable = React.memo(({ dailyStats }: { dailyStats: any[] }) => {
     return (
         <div style={{ animation: 'fadeIn 0.3s ease-in-out' }}>
@@ -411,13 +471,43 @@ const DailyStatsTable = React.memo(({ dailyStats }: { dailyStats: any[] }) => {
                                     borderTop: '1px solid rgba(255,255,255,0.05)',
                                     background: index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent'
                                 }}>
-                                    <td style={{ padding: '12px 10px', fontWeight: 600, color: '#fff' }}>{day.date}</td>
-                                    <td style={{ padding: '12px 10px', color: '#4ADE80' }}>
-                                        {day.totalProfit > 0 ? '+' : ''}{day.totalProfit.toFixed(2)}
+                                    <td style={{ padding: '12px 10px', fontWeight: 600, color: '#fff', verticalAlign: 'top' }}>
+                                        {day.date}
                                     </td>
-                                    <td style={{ padding: '12px 10px', color: '#F87171' }}>{day.totalLoss.toFixed(2)}</td>
-                                    <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 700, color: day.netPnL >= 0 ? '#4ADE80' : '#F87171' }}>
-                                        {day.netPnL >= 0 ? '+' : ''}{day.netPnL.toFixed(2)}
+                                    <td style={{ padding: '12px 10px', color: '#4ADE80', verticalAlign: 'top' }}>
+                                        <div>{day.totalProfit > 0 ? '+' : ''}{day.totalProfit.toFixed(2)}</div>
+                                        {day.assets && Object.values(day.assets).some((data: any) => data.profit > 0) && (
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '6px', alignItems: 'flex-start' }}>
+                                                {Object.entries(day.assets).filter(([_, data]: any) => data.profit > 0).map(([symbol, data]: [string, any]) => (
+                                                    <span key={symbol} style={{
+                                                        fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px',
+                                                        background: 'rgba(74, 222, 128, 0.1)', color: '#4ADE80',
+                                                        border: '1px solid rgba(74, 222, 128, 0.2)'
+                                                    }}>
+                                                        {symbol}: +{data.profit.toFixed(2)}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td style={{ padding: '12px 10px', color: '#F87171', verticalAlign: 'top' }}>
+                                        <div>{day.totalLoss.toFixed(2)}</div>
+                                        {day.assets && Object.values(day.assets).some((data: any) => data.loss < 0) && (
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '6px', alignItems: 'flex-start' }}>
+                                                {Object.entries(day.assets).filter(([_, data]: any) => data.loss < 0).map(([symbol, data]: [string, any]) => (
+                                                    <span key={symbol} style={{
+                                                        fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px',
+                                                        background: 'rgba(248, 113, 113, 0.1)', color: '#F87171',
+                                                        border: '1px solid rgba(248, 113, 113, 0.2)'
+                                                    }}>
+                                                        {symbol}: {data.loss.toFixed(2)}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td style={{ padding: '12px 10px', textAlign: 'right', fontWeight: 700, color: day.netPnL >= 0 ? '#4ADE80' : '#F87171', verticalAlign: 'top' }}>
+                                        <div>{day.netPnL >= 0 ? '+' : ''}{day.netPnL.toFixed(2)}</div>
                                     </td>
                                 </tr>
                             ))}
@@ -435,7 +525,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [pnlInput, setPnlInput] = useState('');
 
-    const [activeTab, setActiveTab] = useState<'analysis' | 'history' | 'daily'>('analysis');
+    const [activeTab, setActiveTab] = useState<'analysis' | 'history' | 'daily' | 'open'>('analysis');
 
     // HFT States
     const [jsonInput, setJsonInput] = useState('');
@@ -553,7 +643,7 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
         // Step 1: Get ALL filled orders with CORRECT execution timestamps
         // Use updated_at for execution time (especially important for stop loss fills)
         const filledOrders = orders
-            .filter(o => o.status === "filled")
+            .filter(o => o.status && o.status.toLowerCase() === "filled")
             .map(o => {
                 // Ensure the date string is parsed as UTC if it doesn't specify a timezone
                 const updatedAt = (o.updated_at && !o.updated_at.includes('Z') && !o.updated_at.includes('+')) 
@@ -580,108 +670,74 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
         console.log(`Found ${filledOrders.length} filled orders`);
 
-        // Step 2: Match entries with exits
+        // Step 2: Match entries with exits using FIFO per symbol
         const completedTrades: any[] = [];
-        const usedOrders = new Set();
+        
+        // Group orders by symbol to process independently
+        const ordersBySymbol = new Map<string, any[]>();
+        filledOrders.forEach(o => {
+            if (!ordersBySymbol.has(o.symbol)) ordersBySymbol.set(o.symbol, []);
+            ordersBySymbol.get(o.symbol)!.push(o);
+        });
 
-        // Primary matching: sequential market entry -> exit
-        for (let i = 0; i < filledOrders.length; i++) {
-            const entry = filledOrders[i];
+        const unmatchedTrades: any[] = [];
 
-            if (usedOrders.has(entry.id)) continue;
-            if (entry.order_type !== "market") continue;
+        for (const [symbol, symbolOrders] of ordersBySymbol.entries()) {
+            // Queue to hold open positions
+            const openPositions: any[] = [];
 
-            // Find matching exit (opposite side, similar quantity)
-            for (let j = i + 1; j < filledOrders.length; j++) {
-                const exit = filledOrders[j];
+            for (const order of symbolOrders) {
+                let remainingQty = order.quantity;
 
-                if (usedOrders.has(exit.id)) continue;
-                if (exit.side === entry.side) continue;
+                while (remainingQty > 0.00001 && openPositions.length > 0) {
+                    const oldestOpen = openPositions[0];
 
-                // Must be same trading pair
-                if (exit.symbol !== entry.symbol) continue;
+                    if (oldestOpen.side === order.side) {
+                        // Same side means accumulating position, wait to push later
+                        break;
+                    }
 
-                // Allow quantity tolerance (0.1 units)
-                if (Math.abs(exit.quantity - entry.quantity) > 0.1) continue;
-
-                const durationSeconds = (exit.time - entry.time) / 1000;
-
-                completedTrades.push({
-                    entryTime: entry.timeStr,
-                    entryTimeObj: entry.time,
-                    entryCreatedTime: entry.createdTimeStr,
-                    exitTime: exit.timeStr,
-                    exitTimeObj: exit.time,
-                    exitCreatedTime: exit.createdTimeStr,
-                    entryId: entry.id,
-                    exitId: exit.id,
-                    side: entry.side.toUpperCase(),
-                    symbol: entry.symbol,
-                    quantity: entry.quantity,
-                    entryPrice: entry.price,
-                    exitPrice: exit.price,
-                    pnl: entry.side === 'buy'
-                        ? (exit.price - entry.price) * entry.quantity
-                        : (entry.price - exit.price) * entry.quantity,
-                    durationSeconds: durationSeconds,
-                    durationFormatted: formatDuration(durationSeconds),
-                    entryType: entry.order_type,
-                    exitType: exit.order_type
-                });
-
-                usedOrders.add(entry.id);
-                usedOrders.add(exit.id);
-                break;
-            }
-        }
-
-        // Fallback matching for any remaining trades
-        if (completedTrades.length === 0) {
-            const entries = filledOrders.filter(o => o.order_type === "market");
-            const exits = filledOrders.filter(o => o.order_type !== "market" && !usedOrders.has(o.id));
-
-            entries.forEach(entry => {
-                if (usedOrders.has(entry.id)) return;
-
-                const possibleExits = exits
-                    .filter(e => !usedOrders.has(e.id) && e.side !== entry.side && e.symbol === entry.symbol)
-                    .map(e => ({
-                        ...e,
-                        timeDiff: Math.abs(e.time - entry.time)
-                    }))
-                    .sort((a, b) => a.timeDiff - b.timeDiff);
-
-                if (possibleExits.length > 0) {
-                    const bestMatch = possibleExits[0];
-                    const durationSeconds = (bestMatch.time - entry.time) / 1000;
-
+                    // Opposite side -> Match (FIFO)
+                    const matchQty = Math.min(remainingQty, oldestOpen.remainingQty);
+                    const durationSeconds = (order.time - oldestOpen.time) / 1000;
+                    
                     completedTrades.push({
-                        entryTime: entry.timeStr,
-                        entryTimeObj: entry.time,
-                        entryCreatedTime: entry.createdTimeStr,
-                        exitTime: bestMatch.timeStr,
-                        exitTimeObj: bestMatch.time,
-                        exitCreatedTime: bestMatch.createdTimeStr,
-                        entryId: entry.id,
-                        exitId: bestMatch.id,
-                        side: entry.side.toUpperCase(),
-                        symbol: entry.symbol,
-                        quantity: entry.quantity,
-                        entryPrice: entry.price,
-                        exitPrice: bestMatch.price,
-                        pnl: entry.side === 'buy'
-                            ? (bestMatch.price - entry.price) * entry.quantity
-                            : (entry.price - bestMatch.price) * entry.quantity,
+                        entryTime: oldestOpen.timeStr,
+                        entryTimeObj: oldestOpen.time,
+                        entryCreatedTime: oldestOpen.createdTimeStr,
+                        exitTime: order.timeStr,
+                        exitTimeObj: order.time,
+                        exitCreatedTime: order.createdTimeStr,
+                        entryId: oldestOpen.id,
+                        exitId: order.id,
+                        side: oldestOpen.side.toUpperCase(),
+                        symbol: symbol,
+                        quantity: matchQty,
+                        entryPrice: oldestOpen.price,
+                        exitPrice: order.price,
+                        pnl: oldestOpen.side === 'buy'
+                            ? (order.price - oldestOpen.price) * matchQty
+                            : (oldestOpen.price - order.price) * matchQty,
                         durationSeconds: durationSeconds,
                         durationFormatted: formatDuration(durationSeconds),
-                        entryType: entry.order_type,
-                        exitType: bestMatch.order_type
+                        entryType: oldestOpen.order_type,
+                        exitType: order.order_type
                     });
 
-                    usedOrders.add(entry.id);
-                    usedOrders.add(bestMatch.id);
+                    remainingQty -= matchQty;
+                    oldestOpen.remainingQty -= matchQty;
+
+                    if (oldestOpen.remainingQty <= 0.00001) {
+                        openPositions.shift(); // fully closed this partial open order
+                    }
                 }
-            });
+
+                if (remainingQty > 0.00001) {
+                    // Add the remaining part of the order as a new open position
+                    openPositions.push({ ...order, remainingQty });
+                }
+            }
+            unmatchedTrades.push(...openPositions);
         }
 
         // Count trades under 1 minute (using actual execution times)
@@ -797,7 +853,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                     totalProfit: 0,
                     totalLoss: 0,
                     tradeCount: 0,
-                    sortTime: new Date(y, m, d).getTime()
+                    sortTime: new Date(y, m, d).getTime(),
+                    assets: {}
                 });
             }
 
@@ -806,6 +863,15 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             if (trade.pnl > 0) dayData.totalProfit += trade.pnl;
             else dayData.totalLoss += trade.pnl;
             dayData.tradeCount += 1;
+
+            if (!dayData.assets[trade.symbol]) {
+                dayData.assets[trade.symbol] = { profit: 0, loss: 0 };
+            }
+            if (trade.pnl > 0) {
+                dayData.assets[trade.symbol].profit += trade.pnl;
+            } else {
+                dayData.assets[trade.symbol].loss += trade.pnl;
+            }
         });
 
         const dailyStats = Array.from(dailyStatsMap.values())
@@ -822,7 +888,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             underOneMinProfit,
             totalPnL,
             adjustedPnL,
-            dailyStats
+            dailyStats,
+            unmatchedTrades
         };
     };
 
@@ -888,7 +955,8 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                         totalPnL: result.totalPnL,
                         adjustedPnL: result.adjustedPnL,
                         completedTrades: result.completedTrades,
-                        dailyStats: result.dailyStats
+                        dailyStats: result.dailyStats,
+                        unmatchedTrades: result.unmatchedTrades
                     });
 
                     // Save to localStorage when successfully checked (Async to avoid lag)
@@ -915,49 +983,58 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             const pageWidth = doc.internal.pageSize.getWidth();
             
             // Title & Branding
-            doc.setFontSize(24);
-            doc.setTextColor(37, 99, 235); // Blue
+            doc.setFontSize(26);
+            doc.setTextColor(15, 23, 42); // slate-900
             doc.text("Trading Performance Report", 14, 25);
             
             doc.setFontSize(10);
-            doc.setTextColor(100);
+            doc.setTextColor(100, 116, 139); // slate-500
             const reportDate = new Date().toLocaleString();
             doc.text(`Generated: ${reportDate}`, 14, 33);
             
             doc.setLineWidth(0.5);
-            doc.setDrawColor(200, 200, 200);
+            doc.setDrawColor(226, 232, 240); // slate-200
             doc.line(14, 38, pageWidth - 14, 38);
 
             // Section 1: HFT Analysis Summary
-            doc.setFontSize(18);
-            doc.setTextColor(20, 20, 20);
-            doc.text("HFT Analysis Summary", 14, 55);
+            doc.setFontSize(16);
+            doc.setTextColor(30, 41, 59); // slate-800
+            doc.setFont("helvetica", "bold");
+            doc.text("Performance Summary", 14, 52);
+            doc.setFont("helvetica", "normal");
 
             const summaryData = [
-                ["Status", payoutEligible ? "ELIGIBLE" : "INELIGIBLE"],
+                ["Status", payoutEligible ? "PASSED" : "FAILED"],
                 ["Total Trades", stats.totalTrades?.toString() || "0"],
                 ["Under 1 Minute", `${stats.underOneMinCount} (${stats.underOneMinPercentage?.toFixed(2)}%)`],
                 ["Total PnL", `$${stats.totalPnL?.toFixed(2) || "0.00"}`],
                 ["Adjusted PnL", `$${stats.adjustedPnL?.toFixed(2) || "0.00"}`],
-                ["Consistency Score", `${calendarStats.consistency?.toFixed(2)}%`]
+                ["Consistency Score", `${calendarStats.consistency?.toFixed(1)}%`]
             ];
 
             autoTable(doc, {
-                startY: 62,
-                head: [['Metric', 'Value']],
+                startY: 58,
+                head: [],
                 body: summaryData,
-                theme: 'striped',
-                headStyles: { fillColor: [37, 99, 235], fontSize: 12 },
-                styles: { fontSize: 11, cellPadding: 5 },
+                theme: 'plain',
+                styles: { fontSize: 11, cellPadding: 6, textColor: [51, 65, 85], lineColor: [226, 232, 240], lineWidth: { bottom: 0.5 } },
                 columnStyles: {
-                    1: { fontStyle: 'bold', textColor: [37, 99, 235] }
+                    0: { fontStyle: 'bold', textColor: [100, 116, 139], cellWidth: 60 },
+                    1: { fontStyle: 'bold', textColor: [15, 23, 42] }
+                },
+                didParseCell: function (data) {
+                    if (data.row.index === 0 && data.column.index === 1) { // Status row, value cell
+                        data.cell.styles.textColor = payoutEligible ? [34, 197, 94] : [239, 68, 68];
+                    }
                 }
             });
 
             // Section 2: Daily Stats
-            const lastY = (doc as any).lastAutoTable.finalY || 100;
-            doc.setFontSize(18);
+            const lastY = (doc as any).lastAutoTable.finalY || 120;
+            doc.setFontSize(16);
+            doc.setFont("helvetica", "bold");
             doc.text("Daily Performance", 14, lastY + 20);
+            doc.setFont("helvetica", "normal");
             
             const dailyRows = (stats.dailyStats || []).map((day: any) => [
                 day.date,
@@ -967,26 +1044,36 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
             ]);
 
             autoTable(doc, {
-                startY: lastY + 27,
-                head: [['Date', 'Profit', 'Loss', 'Net PnL']],
+                startY: lastY + 25,
+                head: [['Date', 'Gross Profit', 'Gross Loss', 'Net PnL']],
                 body: dailyRows,
                 theme: 'grid',
-                headStyles: { fillColor: [55, 65, 81], fontSize: 11 },
-                styles: { fontSize: 10, cellPadding: 4 },
+                headStyles: { fillColor: [248, 250, 252], textColor: [71, 85, 105], fontSize: 10, fontStyle: 'bold' },
+                styles: { fontSize: 10, cellPadding: 5, textColor: [30, 41, 59], lineColor: [226, 232, 240], lineWidth: 0.5 },
                 columnStyles: {
+                    1: { textColor: [34, 197, 94] },
+                    2: { textColor: [239, 68, 68] },
                     3: { fontStyle: 'bold' }
+                },
+                didParseCell: function(data) {
+                    if (data.section === 'body' && data.column.index === 3) {
+                        const rawStr = data.cell.raw?.toString() || "";
+                        data.cell.styles.textColor = rawStr.includes('-') ? [239, 68, 68] : [34, 197, 94];
+                    }
                 }
             });
 
             // Section 3: Trade History
             doc.addPage();
-            doc.setFontSize(18);
-            doc.text("Full Trade History", 14, 20);
+            doc.setFontSize(16);
+            doc.setFont("helvetica", "bold");
+            doc.text("Detailed Trade History", 14, 20);
+            doc.setFont("helvetica", "normal");
 
             const historyRows = (stats.completedTrades || []).map((t: any) => [
                 t.symbol,
                 t.side.toUpperCase(),
-                t.timeStr, // User requested website format matching
+                t.entryTime, // FIX: t.timeStr was previously undefined
                 t.durationFormatted,
                 (t.quantity * 0.01).toFixed(3),
                 `${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}`
@@ -994,12 +1081,23 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
             autoTable(doc, {
                 startY: 28,
-                head: [['Pair', 'Side', 'Time', 'Duration', 'Lots', 'PnL']],
+                head: [['Pair', 'Side', 'Entry Time', 'Duration', 'Lots', 'PnL']],
                 body: historyRows,
-                theme: 'striped',
-                headStyles: { fillColor: [37, 99, 235], fontSize: 9 },
-                styles: { fontSize: 8, cellPadding: 3 },
-                alternateRowStyles: { fillColor: [245, 247, 250] }
+                theme: 'grid',
+                headStyles: { fillColor: [248, 250, 252], textColor: [71, 85, 105], fontSize: 9, fontStyle: 'bold' },
+                styles: { fontSize: 9, cellPadding: 4, textColor: [51, 65, 85], lineColor: [226, 232, 240], lineWidth: 0.5 },
+                alternateRowStyles: { fillColor: [248, 250, 252] },
+                didParseCell: function(data) {
+                    if (data.section === 'body') {
+                        if (data.column.index === 1) {
+                            data.cell.styles.textColor = data.cell.raw === 'BUY' ? [34, 197, 94] : [239, 68, 68];
+                        } else if (data.column.index === 5) {
+                            const rawStr = data.cell.raw?.toString() || "";
+                            data.cell.styles.textColor = rawStr.includes('-') ? [239, 68, 68] : [34, 197, 94];
+                            data.cell.styles.fontStyle = 'bold';
+                        }
+                    }
+                }
             });
 
             const fileName = `Trading_Report_${new Date().toISOString().split('T')[0]}.pdf`;
@@ -1206,6 +1304,26 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
                             <Target size={16} />
                             Daily Stats
                         </button>
+                        <button 
+                            onClick={() => setActiveTab('open')}
+                            style={{
+                                padding: '8px 20px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: activeTab === 'open' ? '#2563EB' : 'transparent',
+                                color: activeTab === 'open' ? '#fff' : '#A1A1AA',
+                                cursor: 'pointer',
+                                fontSize: '0.9rem',
+                                fontWeight: 600,
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px'
+                            }}
+                        >
+                            <Target size={16} />
+                            Open Positions ({stats.unmatchedTrades?.length || 0})
+                        </button>
 
                         <div style={{ flex: 1 }} />
 
@@ -1253,6 +1371,9 @@ const CalendarPnLView: React.FC<CalendarPnLViewProps> = ({ pnlData, setPnlData }
 
                         {/* Tab Content: Daily Stats */}
                         {activeTab === 'daily' && <DailyStatsTable dailyStats={stats.dailyStats || []} />}
+
+                        {/* Tab Content: Open/Unmatched */}
+                        {activeTab === 'open' && <UnmatchedTradesTable trades={stats.unmatchedTrades || []} />}
                     </>
                 )}
             </div>
