@@ -120,13 +120,50 @@ const WarningBox = styled.div`
   line-height: 1.4;
 `;
 
+const SectionTitle = styled.h3`
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 24px 0 12px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+`;
+
+const ThemeGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+`;
+
+const ThemeButton = styled.button<{ $bg: string; $active: boolean }>`
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: ${props => props.$bg};
+  border: 2px solid ${props => props.$active ? 'white' : 'transparent'};
+  cursor: pointer;
+  transition: transform 0.2s;
+  &:hover { transform: scale(1.1); }
+`;
+
 interface SettingsDialogProps {
     onClose: () => void;
     onDataRestored: () => void;
+    currentTheme: string;
+    onThemeChange: (themeId: string) => void;
 }
 
-const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored }) => {
+const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored, currentTheme, onThemeChange }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const themes = [
+        { id: 'aurora', name: 'Aurora Ultra', bg: 'linear-gradient(135deg, #4f46e5 0%, #c026d3 100%)' },
+        { id: 'cyber', name: 'Cyber Neon', bg: 'linear-gradient(135deg, #06b6d4 0%, #ec4899 100%)' },
+        { id: 'gold', name: 'Elite Gold', bg: 'linear-gradient(135deg, #d4a373 0%, #a57c00 100%)' },
+        { id: 'ocean', name: 'Deep Ocean', bg: 'linear-gradient(135deg, #00b4d8 0%, #023e8a 100%)' },
+        { id: 'obsidian', name: 'Obsidian', bg: '#000000' }
+    ];
 
     const handleBackup = async () => {
         try {
@@ -163,7 +200,22 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored
             <Dialog>
                 <CloseButton onClick={onClose}><X size={20} /></CloseButton>
                 <Title>Settings</Title>
-                <Description>Manage your trading journal data and backups.</Description>
+                <Description>Manage your trading journal data and appearance.</Description>
+
+                <SectionTitle>Appearance</SectionTitle>
+                <ThemeGrid>
+                    {themes.map(t => (
+                        <ThemeButton
+                            key={t.id}
+                            $bg={t.bg}
+                            $active={currentTheme === t.id}
+                            onClick={() => onThemeChange(t.id)}
+                            title={t.name}
+                        />
+                    ))}
+                </ThemeGrid>
+
+                <SectionTitle>Data Management</SectionTitle>
 
                 <Button className="primary" onClick={handleBackup}>
                     <Download size={18} />

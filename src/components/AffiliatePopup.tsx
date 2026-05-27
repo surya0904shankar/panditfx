@@ -262,20 +262,15 @@ const ComingSoonBadge = styled.div`
 
 export default function AffiliatePopup() {
   const [isVisible, setIsVisible] = useState(false);
-  const [hasShownOnce, setHasShownOnce] = useState(false);
+  const [hasShownOnce, setHasShownOnce] = useState(true);
 
   useEffect(() => {
-    const initialTimer = setTimeout(() => {
-      setIsVisible(true);
-      setHasShownOnce(true);
-    }, 500);
-
+    // Hidden initially on refresh as requested
     const interval = setInterval(() => {
       setIsVisible(true);
     }, 180000);
 
     return () => {
-      clearTimeout(initialTimer);
       clearInterval(interval);
     };
   }, []);

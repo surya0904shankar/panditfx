@@ -1,76 +1,172 @@
 import React from 'react';
-import { Trade } from '@/types';
-import { Calendar, Zap, X as CloseIcon } from 'lucide-react';
+import { Copy, ExternalLink, Star, Award } from 'lucide-react';
 import {
-    Table,
-    TableRow,
-    DateCell,
-    BubblesContainer,
-    BubbleWrapper,
-    Bubble,
-    TradeCount,
-    BubbleDeleteButton
+    ComparisonTableWrapper,
+    ComparisonTable,
+    ComparisonTableHeader,
+    ComparisonHeaderTh,
+    ComparisonTableRow,
+    ComparisonTableTd,
+    FirmCell,
+    FirmLogoContainer,
+    RankingBadge,
+    ActionLink,
+    PromoBox,
+    DiscountTag,
+    CodeBtn
 } from './View.styles';
 
-interface DashboardViewProps {
-    recentDates: string[];
-    getTradesForDate: (date: string) => Trade[];
-    deleteTrade: (id: string) => void;
+const GoldTrophy = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M17.3438 12.7455C18.8277 12.7455 19.9902 12.2625 20.8026 11.3102C22.2954 9.55972 21.9761 6.87509 21.9607 6.76172L21.8859 6.16992H18.4446V7.53038H20.6793C20.6771 8.27183 20.5516 9.54839 19.8075 10.4168C19.257 11.0585 18.4292 11.385 17.3438 11.385V12.7455Z" fill="#F19824" />
+        <path d="M6.55546 12.7455C5.07152 12.7455 3.90902 12.2625 3.09659 11.3102C1.60163 9.55972 1.92308 6.87509 1.93629 6.76172L2.01115 6.16992H5.45241V7.53038H3.21988C3.22209 8.27183 3.34758 9.54839 4.09176 10.4168C4.64218 11.0585 5.47002 11.385 6.55546 11.385V12.7455Z" fill="#F19824" />
+        <circle cx="12" cy="9" r="6" fill="#fbbf24" />
+    </svg>
+);
+
+const SilverTrophy = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="9" r="6" fill="#94a3b8" />
+    </svg>
+);
+
+const BronzeTrophy = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="9" r="6" fill="#b45309" />
+    </svg>
+);
+
+interface Firm {
+    rank: number;
+    rankType: 'gold' | 'silver' | 'bronze' | 'none';
+    name: string;
+    logo: string;
+    rating: number;
+    promo: { discount: string; code: string };
+    link: string;
 }
 
-const DashboardView: React.FC<DashboardViewProps> = ({ recentDates, getTradesForDate, deleteTrade }) => {
+const DashboardView: React.FC = () => {
+    const handleCopy = (text: string) => {
+        navigator.clipboard.writeText(text);
+        alert(`Copied code: ${text}`);
+    };
+
+    const firms: Firm[] = [
+        {
+            rank: 1,
+            rankType: 'gold',
+            name: 'FundingPips',
+            logo: 'https://media.propfirmmatch.com/system/b5filxasbwwrg110uhxvgv4v/675854fe6df8f98dc09b6caf_FundingPips-Logotype.svg',
+            rating: 4.3,
+            promo: { discount: '20%', code: 'MATCH' },
+            link: 'https://fundingpips.com'
+        },
+        {
+            rank: 2,
+            rankType: 'silver',
+            name: 'The5ers',
+            logo: 'https://media.propfirmmatch.com/user_2s2hlBXYjq3Z0JvbQ39DazaaarZ/d0tfly4u6umzlf9ti03joqhz/jadjbsw5o3buct9yk1zmcfxu.svg',
+            rating: 4.7,
+            promo: { discount: '10%', code: 'MATCH' },
+            link: 'https://the5ers.com'
+        },
+        {
+            rank: 3,
+            rankType: 'bronze',
+            name: 'Goat Funded Trader',
+            logo: 'https://media.propfirmmatch.com/user_2s52JelP7NsVT2WTM72aXmiLnJm/k69j70if1eyou2lsfikaphc9/ukleiv6mxkw996z63w878s0g.svg',
+            rating: 4.3,
+            promo: { discount: '40%', code: 'G****' },
+            link: 'https://goatfundedtrader.com'
+        },
+        {
+            rank: 4,
+            rankType: 'none',
+            name: 'Alpha Capital',
+            logo: 'https://media.propfirmmatch.com/system/b5filxasbwwrg110uhxvgv4v/675854fe6df8f98dc09b6caf_FundingPips-Logotype.svg', // Placeholder
+            rating: 4.8,
+            promo: { discount: '15%', code: 'MATCH15' },
+            link: 'https://alphacapital.com'
+        },
+        {
+            rank: 5,
+            rankType: 'none',
+            name: 'Alpha Capital',
+            logo: 'https://media.propfirmmatch.com/system/b5filxasbwwrg110uhxvgv4v/675854fe6df8f98dc09b6caf_FundingPips-Logotype.svg', // Placeholder
+            rating: 4.8,
+            promo: { discount: '15%', code: 'MATCH15' },
+            link: 'https://alphacapital.com'
+        }
+    ];
+
     return (
-        <Table>
-            {recentDates.map((date) => {
-                const dateObj = new Date(date);
-                const day = dateObj.getDate();
-                const month = dateObj.toLocaleString('default', { month: 'short' });
-                const isToday = date === new Date().toISOString().split('T')[0];
+        <div style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+                <Award size={24} color="#3b82f6" />
+                <h2 style={{ color: 'white', margin: 0, fontSize: '1.5rem', fontWeight: 800 }}>Top Prop Firms</h2>
+            </div>
+            <p style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '32px', fontSize: '0.95rem' }}>Verified partners with exclusive discount codes.</p>
 
-                const dateTrades = getTradesForDate(date);
-                const emptySlots = 8 - dateTrades.length;
-
-                return (
-                    <TableRow key={date}>
-                        <DateCell>
-                            {isToday ? <Zap size={18} /> : <Calendar size={18} />}
-                            {day} {month}
-                        </DateCell>
-
-                        <BubblesContainer>
-                            {dateTrades.map((trade) => (
-                                <BubbleWrapper key={trade.id}>
-                                    <Bubble status={trade.status}>
-                                        {trade.status === 'win' ? 'W' : trade.status === 'loss' ? 'L' : '-'}
-                                    </Bubble>
-                                    <BubbleDeleteButton
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (confirm('Delete this trade?')) {
-                                                deleteTrade(trade.id);
-                                            }
-                                        }}
-                                        title="Delete trade"
-                                    >
-                                        <CloseIcon size={10} />
-                                    </BubbleDeleteButton>
-                                </BubbleWrapper>
-                            ))}
-
-                            {Array.from({ length: Math.max(0, emptySlots) }).map((_, index) => (
-                                <BubbleWrapper key={`empty-${index}`}>
-                                    <Bubble status="none" />
-                                </BubbleWrapper>
-                            ))}
-                        </BubblesContainer>
-
-                        <TradeCount>
-                            {dateTrades.length}/8
-                        </TradeCount>
-                    </TableRow>
-                );
-            })}
-        </Table>
+            <ComparisonTableWrapper>
+                <ComparisonTable style={{ minWidth: 'unset' }}>
+                    <ComparisonTableHeader>
+                        <tr>
+                            <ComparisonHeaderTh>Prop Firm</ComparisonHeaderTh>
+                            <ComparisonHeaderTh>Discount</ComparisonHeaderTh>
+                            <ComparisonHeaderTh>Rating</ComparisonHeaderTh>
+                            <ComparisonHeaderTh style={{ textAlign: 'center' }}>Action</ComparisonHeaderTh>
+                        </tr>
+                    </ComparisonTableHeader>
+                    <tbody>
+                        {firms.map((firm) => (
+                            <ComparisonTableRow key={firm.rank} $rankType={firm.rankType}>
+                                <ComparisonTableTd>
+                                    <FirmCell>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                            <div style={{ width: '20px', display: 'flex', justifyContent: 'center' }}>
+                                                {firm.rankType === 'gold' && <GoldTrophy />}
+                                                {firm.rankType === 'silver' && <SilverTrophy />}
+                                                {firm.rankType === 'bronze' && <BronzeTrophy />}
+                                                {firm.rankType === 'none' && <span style={{ color: 'rgba(255,255,255,0.2)', fontWeight: 800, fontSize: '0.8rem' }}>{firm.rank}</span>}
+                                            </div>
+                                            <FirmLogoContainer style={{ width: '36px', height: '36px' }}>
+                                                <img src={firm.logo} alt={firm.name} />
+                                            </FirmLogoContainer>
+                                            <div style={{ fontWeight: 700, color: 'white', fontSize: '0.95rem' }}>{firm.name}</div>
+                                        </div>
+                                    </FirmCell>
+                                </ComparisonTableTd>
+                                <ComparisonTableTd>
+                                    <PromoBox style={{ height: '32px', width: 'fit-content' }}>
+                                        <DiscountTag style={{ fontSize: '0.7rem' }}>{firm.promo.discount} OFF</DiscountTag>
+                                        <CodeBtn onClick={() => handleCopy(firm.promo.code)} title="Click to copy">
+                                            {firm.promo.code}
+                                            <Copy size={12} color="rgba(255,255,255,0.4)" />
+                                        </CodeBtn>
+                                    </PromoBox>
+                                </ComparisonTableTd>
+                                <ComparisonTableTd>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        <div style={{ display: 'flex', gap: '1px' }}>
+                                            {[...Array(5)].map((_, i) => (
+                                                <Star key={i} size={10} fill={i < Math.floor(firm.rating) ? "#fbbf24" : "transparent"} color={i < Math.floor(firm.rating) ? "#fbbf24" : "rgba(255,255,255,0.1)"} />
+                                            ))}
+                                        </div>
+                                        <span style={{ fontWeight: 700, color: '#fff', fontSize: '0.85rem' }}>{firm.rating}</span>
+                                    </div>
+                                </ComparisonTableTd>
+                                <ComparisonTableTd style={{ textAlign: 'center' }}>
+                                    <ActionLink href={firm.link} target="_blank" rel="noopener noreferrer" style={{ padding: '8px 24px', fontSize: '0.8rem' }}>
+                                        Visit Site
+                                    </ActionLink>
+                                </ComparisonTableTd>
+                            </ComparisonTableRow>
+                        ))}
+                    </tbody>
+                </ComparisonTable>
+            </ComparisonTableWrapper>
+        </div>
     );
 };
 

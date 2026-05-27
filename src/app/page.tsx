@@ -4,11 +4,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import Header, { ViewMode } from '../components/Header/Header';
 import DashboardView from '../components/Views/DashboardView';
 import JournalView from '../components/Views/JournalView';
-import CalendarPnLView from '../components/Views/CalendarPnLView';
 import TradeDialog from '../components/TradeDialog/TradeDialog';
 import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
-import { Trade, PnLData } from '../types';
+import CookieConsent from '../components/CookieConsent';
+import { Trade } from '../types';
 import { saveImageToDB, getImageFromDB, deleteImageFromDB } from '../lib/db';
 import { X } from 'lucide-react';
 import {
@@ -21,13 +21,13 @@ import {
 
 export default function Home() {
     const [trades, setTrades] = useState<Trade[]>([]);
-    const [pnlData, setPnlData] = useState<PnLData>({});
     const [viewMode, setViewMode] = useState<ViewMode>('table');
     const [showDialog, setShowDialog] = useState(false);
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
     const [showSettings, setShowSettings] = useState(false);
+    const [currentTheme, setCurrentTheme] = useState('aurora');
 
     const [formData, setFormData] = useState<{ status: 'win' | 'loss' | 'none'; image: string; notes: string }>({
         status: 'none',
@@ -40,29 +40,11 @@ export default function Home() {
 
     const loadData = () => {
         const savedTrades = localStorage.getItem('tradingJournal');
-        const savedPnL = localStorage.getItem('tradingPnL');
         if (savedTrades) setTrades(JSON.parse(savedTrades));
         else setTrades([]);
 
-        if (savedPnL) {
-            const parsedPnL = JSON.parse(savedPnL);
-            // Handle migration from old format (number) to new format (object)
-            const migratedPnL: PnLData = {};
-            Object.keys(parsedPnL).forEach(date => {
-                if (typeof parsedPnL[date] === 'number') {
-                    migratedPnL[date] = {
-                        pnl: parsedPnL[date]
-                    };
-                } else {
-                    migratedPnL[date] = {
-                        pnl: parsedPnL[date].pnl
-                    };
-                }
-            });
-            setPnlData(migratedPnL);
-        } else {
-            setPnlData({});
-        }
+        const savedTheme = localStorage.getItem('appTheme');
+        if (savedTheme) setCurrentTheme(savedTheme);
     };
 
     useEffect(() => {
@@ -78,9 +60,10 @@ export default function Home() {
 
     useEffect(() => {
         if (mounted) {
-            localStorage.setItem('tradingPnL', JSON.stringify(pnlData));
+            localStorage.setItem('appTheme', currentTheme);
         }
-    }, [pnlData, mounted]);
+    }, [currentTheme, mounted]);
+
 
     useEffect(() => {
         const loadImages = async () => {
@@ -223,11 +206,6 @@ export default function Home() {
         return dates;
     };
 
-    const getTradesForDate = (date: string) => {
-        return trades
-            .filter(trade => trade.date === date && trade.status !== 'none')
-            .sort((a, b) => b.createdAt - a.createdAt);
-    };
 
     const getJournalTradesForDate = (date: string) => {
         return trades
@@ -253,7 +231,7 @@ export default function Home() {
     if (!mounted) return null; // Prevent hydration errors
 
     return (
-        <AppContainer>
+        <AppContainer $currentTheme={currentTheme}>
             <Container>
                 <Header
                     viewMode={viewMode}
@@ -263,11 +241,7 @@ export default function Home() {
                 />
 
                 {viewMode === 'table' ? (
-                    <DashboardView
-                        recentDates={recentDates}
-                        getTradesForDate={getTradesForDate}
-                        deleteTrade={deleteTrade}
-                    />
+                    <DashboardView />
                 ) : viewMode === 'post' ? (
                     <JournalView
                         journalTradesByDate={journalTradesByDate}
@@ -276,12 +250,7 @@ export default function Home() {
                         handleImageClick={setFullScreenImage}
                         formatDateHeader={formatDateHeader}
                     />
-                ) : (
-                    <CalendarPnLView
-                        pnlData={pnlData}
-                        setPnlData={setPnlData}
-                    />
-                )}
+                ) : null}
 
                 {showDialog && (
                     <TradeDialog
@@ -298,6 +267,8 @@ export default function Home() {
                     <SettingsDialog
                         onClose={() => setShowSettings(false)}
                         onDataRestored={loadData}
+                        currentTheme={currentTheme}
+                        onThemeChange={setCurrentTheme}
                     />
                 )}
 
@@ -316,6 +287,7 @@ export default function Home() {
                 )}
             </Container>
             <Footer />
+            <CookieConsent />
         </AppContainer>
     );
 }

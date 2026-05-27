@@ -31,19 +31,69 @@ const theme = {
     blur: 'backdrop-filter: blur(12px);',
 };
 
-export const AppContainer = styled.div`
+export const AppContainer = styled.div<{ $currentTheme?: string }>`
   min-height: 100vh;
-  background-color: ${theme.colors.background};
-  background-image: 
-    radial-gradient(circle at 15% 50%, rgba(76, 29, 149, 0.4), transparent 40%), 
-    radial-gradient(circle at 85% 30%, rgba(56, 189, 248, 0.25), transparent 40%),
-    radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.2), transparent 50%);
   padding: 40px 20px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: ${theme.colors.text.primary};
   -webkit-font-smoothing: antialiased;
   display: flex;
   flex-direction: column;
+  transition: background 0.5s ease;
+
+  ${props => {
+    switch (props.$currentTheme) {
+      case 'aurora':
+        return `
+          background: #000212;
+          background-image: 
+            radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.4) 0px, transparent 50%),
+            radial-gradient(at 100% 0%, rgba(192, 38, 211, 0.3) 0px, transparent 50%),
+            radial-gradient(at 100% 100%, rgba(37, 99, 235, 0.3) 0px, transparent 50%),
+            radial-gradient(at 0% 100%, rgba(124, 58, 237, 0.4) 0px, transparent 50%),
+            radial-gradient(at 50% 50%, rgba(15, 23, 42, 1) 0px, transparent 80%);
+          position: relative;
+          &:before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url("https://www.transparenttextures.com/patterns/stardust.png");
+            opacity: 0.1;
+            pointer-events: none;
+          }
+        `;
+      case 'cyber':
+        return `
+          background: #020202;
+          background-image: 
+            radial-gradient(at 80% 20%, rgba(6, 182, 212, 0.15) 0px, transparent 40%),
+            radial-gradient(at 20% 80%, rgba(236, 72, 153, 0.15) 0px, transparent 40%);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+        `;
+      case 'gold':
+        return `
+          background: #0a0a0a;
+          background-image: 
+            radial-gradient(at 0% 0%, rgba(212, 163, 115, 0.1) 0px, transparent 50%),
+            radial-gradient(at 100% 100%, rgba(165, 124, 0, 0.1) 0px, transparent 50%);
+        `;
+      case 'ocean':
+        return `
+          background: #000b18;
+          background-image: 
+            radial-gradient(at 50% 0%, rgba(0, 180, 216, 0.2) 0px, transparent 50%),
+            radial-gradient(at 100% 100%, rgba(2, 62, 138, 0.3) 0px, transparent 50%);
+        `;
+      case 'obsidian':
+      default:
+        return `
+          background-color: #000000;
+          background-image: 
+            radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.05) 1px, transparent 0);
+          background-size: 32px 32px;
+        `;
+    }
+  }}
   
   @media (max-width: 768px) {
     padding: 20px 16px;

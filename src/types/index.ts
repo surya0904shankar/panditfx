@@ -7,11 +7,3 @@ export interface Trade {
     timestamp: string;
     createdAt: number;
 }
-
-export interface DailyPnL {
-    pnl: number;
-}
-
-export interface PnLData {
-    [dateStr: string]: DailyPnL;
-}
