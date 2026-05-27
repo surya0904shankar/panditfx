@@ -22,129 +22,269 @@ const theme = {
 
 const Overlay = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
+  inset: 0;
+
+  z-index: 99999;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 3000;
+
   padding: 20px;
+
+  background: rgba(0, 0, 0, 0.72);
+
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+
+  isolation: isolate;
+
+  animation: fadeIn 0.25s ease;
+
+  @media (max-width: 768px) {
+    align-items: flex-end;
+    padding: 14px;
+  }
 `;
 
 const Dialog = styled.div`
-  background: rgba(18, 18, 18, 0.85);
-  border: 1px solid ${theme.colors.border};
-  border-radius: ${theme.radius.xl};
-  padding: 32px;
-  width: 100%;
-  max-width: 440px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  ${theme.blur}
   position: relative;
+  z-index: 2;
+
+  width: 100%;
+  max-width: 460px;
+
+  padding: 34px;
+
+  border-radius: 30px;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(24, 24, 27, 0.82),
+      rgba(10, 10, 12, 0.94)
+    );
+
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+
+  overflow: hidden;
+
+  animation: fadeIn 0.28s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+
+    border-radius: inherit;
+
+    background:
+      radial-gradient(
+        circle at top left,
+        rgba(255,255,255,0.08),
+        transparent 40%
+      );
+
+    pointer-events: none;
+  }
+
+  @media (max-width: 768px) {
+    max-width: 100%;
+    padding: 24px;
+    border-radius: 26px;
+  }
 `;
 
 const CloseButton = styled.button`
   position: absolute;
-  top: 20px;
-  right: 20px;
-  background: transparent;
+  top: 18px;
+  right: 18px;
+
+  width: 38px;
+  height: 38px;
+
   border: none;
-  color: ${theme.colors.secondary};
-  cursor: pointer;
-  padding: 4px;
+  border-radius: 12px;
+
+  background: rgba(255, 255, 255, 0.04);
+
+  color: rgba(255,255,255,0.6);
+
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.2s;
-  &:hover { color: white; }
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(255,255,255,0.08);
+    color: white;
+    transform: rotate(90deg);
+  }
 `;
 
 const Title = styled.h2`
   color: white;
-  font-size: 1.5rem;
-  font-weight: 700;
+
+  font-size: 1.7rem;
+  font-weight: 800;
+
   margin-bottom: 8px;
+
+  letter-spacing: -0.03em;
 `;
 
 const Description = styled.p`
-  color: ${theme.colors.secondary};
-  font-size: 0.9rem;
-  margin-bottom: 24px;
-  line-height: 1.5;
+  color: rgba(255,255,255,0.55);
+
+  font-size: 0.92rem;
+  line-height: 1.6;
+
+  margin-bottom: 28px;
 `;
 
 const Button = styled.button`
   width: 100%;
+
   padding: 16px;
-  border-radius: ${theme.radius.md};
-  font-weight: 600;
-  cursor: pointer;
+
+  border-radius: 16px;
+
+  font-size: 0.95rem;
+  font-weight: 700;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  transition: all 0.2s;
-  margin-bottom: 12px;
-  font-size: 0.95rem;
+  gap: 10px;
+
+  cursor: pointer;
+
+  transition: all 0.22s ease;
+
+  margin-bottom: 14px;
 
   &.primary {
-    background: white;
-    color: black;
     border: none;
-    &:hover { background: #e5e5e5; transform: translateY(-1px); }
+
+    color: black;
+
+    background:
+      linear-gradient(
+        135deg,
+        #ffffff,
+        #d4d4d8
+      );
+
+    box-shadow:
+      0 10px 30px rgba(255,255,255,0.08);
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 14px 34px rgba(255,255,255,0.12);
+    }
   }
 
   &.secondary {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255,255,255,0.04);
+
+    border: 1px solid rgba(255,255,255,0.08);
+
     color: white;
-    border: 1px solid ${theme.colors.border};
-    &:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255,255,255,0.2); }
+
+    backdrop-filter: blur(12px);
+
+    &:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(255,255,255,0.16);
+      transform: translateY(-2px);
+    }
   }
 `;
 
 const WarningBox = styled.div`
-  background: rgba(239, 68, 68, 0.05);
-  border: 1px solid rgba(239, 68, 68, 0.1);
-  border-radius: ${theme.radius.md};
+  margin-top: 18px;
+
   padding: 16px;
-  margin-top: 12px;
+
+  border-radius: 18px;
+
   display: flex;
-  gap: 12px;
   align-items: flex-start;
-  color: ${theme.colors.danger};
-  font-size: 0.8rem;
-  line-height: 1.4;
+  gap: 12px;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(239, 68, 68, 0.08),
+      rgba(239, 68, 68, 0.03)
+    );
+
+  border: 1px solid rgba(239, 68, 68, 0.12);
+
+  color: rgba(255,255,255,0.72);
+
+  font-size: 0.82rem;
+  line-height: 1.6;
 `;
 
 const SectionTitle = styled.h3`
-  color: white;
-  font-size: 0.9rem;
-  font-weight: 700;
-  margin: 24px 0 12px 0;
+  color: rgba(255,255,255,0.4);
+
+  font-size: 0.72rem;
+  font-weight: 800;
+
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  opacity: 0.6;
+
+  margin: 28px 0 14px;
 `;
 
 const ThemeGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-  margin-bottom: 24px;
+
+  gap: 12px;
+
+  margin-bottom: 26px;
 `;
 
 const ThemeButton = styled.button<{ $bg: string; $active: boolean }>`
   aspect-ratio: 1;
-  border-radius: 8px;
+
+  border-radius: 14px;
+
   background: ${props => props.$bg};
-  border: 2px solid ${props => props.$active ? 'white' : 'transparent'};
+
+  border: 2px solid
+    ${props =>
+        props.$active
+            ? 'rgba(255,255,255,0.95)'
+            : 'rgba(255,255,255,0.05)'};
+
   cursor: pointer;
-  transition: transform 0.2s;
-  &:hover { transform: scale(1.1); }
+
+  transition: all 0.22s ease;
+
+  box-shadow:
+    ${props =>
+        props.$active
+            ? '0 0 0 4px rgba(255,255,255,0.08)'
+            : 'none'};
+
+  &:hover {
+    transform: translateY(-3px) scale(1.03);
+  }
 `;
 
 interface SettingsDialogProps {

@@ -1,79 +1,85 @@
 import styled, { keyframes } from 'styled-components';
 
 const fadeIn = keyframes`
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 `;
 
 const theme = {
   colors: {
     background: '#000000',
-    surface: 'rgba(18, 18, 18, 0.6)',
-    surfaceHighlight: 'rgba(30, 30, 30, 0.6)',
+    surface: 'rgba(255,255,255,0.04)',
+    surfaceHover: 'rgba(255,255,255,0.08)',
     primary: '#FFFFFF',
     secondary: '#A1A1AA',
-    success: '#22C55E',
-    danger: '#EF4444',
-    text: {
-      primary: '#FFFFFF',
-      secondary: '#A1A1AA',
-      tertiary: '#52525B',
-    },
-    border: 'rgba(255, 255, 255, 0.08)',
-    borderHover: 'rgba(255, 255, 255, 0.15)',
+    border: 'rgba(255,255,255,0.06)',
   },
   radius: {
-    sm: '4px',
-    md: '8px',
-    lg: '16px',
+    sm: '10px',
+    md: '14px',
+    lg: '18px',
     xl: '24px',
   },
-  blur: 'backdrop-filter: blur(12px);',
 };
 
 export const HeaderRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 50px;
-  gap: 24px;
-  flex-wrap: nowrap;
-  animation: ${fadeIn} 0.6s ease-out;
+
+  gap: 20px;
+  margin-bottom: 34px;
+
+  animation: ${fadeIn} 0.5s ease;
 
   @media (max-width: 768px) {
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 20px;
-    padding: 0 4px;
   }
 `;
 
 export const Title = styled.h1`
-  font-size: 2.5rem;
+  margin: 0;
+
+  font-size: 2.2rem;
   font-weight: 800;
-  background: linear-gradient(to right, #fff, #94a3b8);
+  letter-spacing: -0.04em;
+
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    #cbd5e1 45%,
+    #94a3b8 100%
+  );
+
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  margin: 0;
-  letter-spacing: -0.03em;
+
   cursor: pointer;
-  transition: opacity 0.2s ease;
-  white-space: nowrap;
-  
+
+  transition: all 0.25s ease;
+
   &:hover {
-    opacity: 0.8;
+    opacity: 0.85;
+    transform: translateY(-1px);
   }
-  
+
   @media (max-width: 768px) {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
 `;
 
 export const ControlsContainer = styled.div`
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex-wrap: nowrap;
+  gap: 10px;
 
   @media (max-width: 768px) {
     gap: 6px;
@@ -82,39 +88,59 @@ export const ControlsContainer = styled.div`
 
 export const ViewToggle = styled.div`
   display: flex;
+  align-items: center;
   gap: 4px;
-  background: ${theme.colors.surface};
+
   padding: 4px;
-  border-radius: ${theme.radius.md};
-  border: 1px solid ${theme.colors.border};
-  ${theme.blur}
+
+  background: rgba(255,255,255,0.035);
+
+  border-radius: ${theme.radius.lg};
+
+  backdrop-filter: blur(12px);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.03);
 `;
 
 export const ToggleButton = styled.button<{ $active?: boolean }>`
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
+
+  padding: 10px 16px;
+
   border: none;
-  border-radius: ${theme.radius.sm};
-  background: ${props => props.$active ? 'rgba(255, 255, 255, 0.1)' : 'transparent'};
-  color: ${props => props.$active ? theme.colors.text.primary : theme.colors.text.secondary};
+  border-radius: ${theme.radius.md};
+
+  background:
+    ${props =>
+    props.$active
+      ? 'rgba(255,255,255,0.08)'
+      : 'transparent'};
+
+  color:
+    ${props =>
+    props.$active
+      ? '#ffffff'
+      : '#a1a1aa'};
+
+  font-size: 0.88rem;
   font-weight: 600;
+
   cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 0.9rem;
-  white-space: nowrap;
-  
+
+  transition: all 0.22s ease;
+
   &:hover {
-    color: ${theme.colors.text.primary};
-    background: ${props => props.$active ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)'};
+    background: rgba(255,255,255,0.06);
+    color: white;
   }
 
   @media (max-width: 768px) {
-    padding: 6px 8px;
-    font-size: 0.8rem;
+    padding: 8px 10px;
     gap: 0;
-    
+
     span {
       display: none;
     }
@@ -122,32 +148,58 @@ export const ToggleButton = styled.button<{ $active?: boolean }>`
 `;
 
 export const AddJournalButton = styled.button`
-  padding: 12px 24px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: ${theme.radius.md};
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  background: rgba(255, 255, 255, 0.1);
+
+  padding: 11px 18px;
+
+  border: none;
+  border-radius: ${theme.radius.lg};
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255,255,255,0.12),
+      rgba(255,255,255,0.07)
+    );
+
   color: white;
-  backdrop-filter: blur(4px);
-  white-space: nowrap;
-  
+
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  backdrop-filter: blur(10px);
+
+  transition: all 0.25s ease;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.08);
+
   &:hover {
-    background: rgba(255, 255, 255, 0.2);
     transform: translateY(-1px);
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+
+    background:
+      linear-gradient(
+        135deg,
+        rgba(255,255,255,0.16),
+        rgba(255,255,255,0.1)
+      );
+
+    box-shadow:
+      0 8px 24px rgba(255,255,255,0.06);
+  }
+
+  &:active {
+    transform: scale(0.98);
   }
 
   @media (max-width: 768px) {
-    padding: 6px 12px;
-    font-size: 0.8rem;
-    
+    padding: 9px 12px;
+
     span {
       display: none;
     }
@@ -155,25 +207,42 @@ export const AddJournalButton = styled.button`
 `;
 
 export const SettingsButton = styled.button`
-  background: transparent;
-  border: 1px solid ${theme.colors.border};
-  border-radius: ${theme.radius.md};
-  color: ${theme.colors.secondary};
-  padding: 10px;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
-  ${theme.blur}
-  
+
+  width: 44px;
+  height: 44px;
+
+  border: none;
+  border-radius: ${theme.radius.lg};
+
+  background: rgba(255,255,255,0.04);
+
+  color: ${theme.colors.secondary};
+
+  cursor: pointer;
+
+  backdrop-filter: blur(10px);
+
+  transition: all 0.22s ease;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.03);
+
   &:hover {
+    background: rgba(255,255,255,0.08);
     color: white;
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.2);
+
+    transform: rotate(8deg);
+  }
+
+  &:active {
+    transform: scale(0.96);
   }
 
   @media (max-width: 768px) {
-    padding: 6px;
+    width: 40px;
+    height: 40px;
   }
 `;

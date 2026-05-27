@@ -3,7 +3,7 @@ import './globals.css';
 import StyledComponentsRegistry from '../lib/registry';
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
-import AffiliatePopup from '../components/AffiliatePopup';
+
 
 export const metadata = {
     title: 'Trading Journal',
@@ -20,7 +20,7 @@ export default function RootLayout({
             <body className="antialiased min-h-screen">
                 <StyledComponentsRegistry>
                     {children}
-                    <AffiliatePopup />
+
                 </StyledComponentsRegistry>
                 <Analytics />
                 <SpeedInsights />

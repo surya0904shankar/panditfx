@@ -737,20 +737,20 @@ export const ComparisonTableRow = styled.tr<{ $rankType?: 'gold' | 'silver' | 'b
   
   td {
     background: ${props => {
-      if (props.$rankType === 'gold') return 'rgba(255, 186, 0, 0.08)';
-      if (props.$rankType === 'silver') return 'rgba(191, 242, 242, 0.08)';
-      if (props.$rankType === 'bronze') return 'rgba(242, 191, 166, 0.08)';
-      return 'rgba(255, 255, 255, 0.03)';
-    }};
+    if (props.$rankType === 'gold') return 'rgba(255, 186, 0, 0.08)';
+    if (props.$rankType === 'silver') return 'rgba(191, 242, 242, 0.08)';
+    if (props.$rankType === 'bronze') return 'rgba(242, 191, 166, 0.08)';
+    return 'rgba(255, 255, 255, 0.03)';
+  }};
   }
 
   &:hover td {
     background: ${props => {
-      if (props.$rankType === 'gold') return 'rgba(255, 186, 0, 0.12)';
-      if (props.$rankType === 'silver') return 'rgba(191, 242, 242, 0.12)';
-      if (props.$rankType === 'bronze') return 'rgba(242, 191, 166, 0.12)';
-      return 'rgba(255, 255, 255, 0.06)';
-    }};
+    if (props.$rankType === 'gold') return 'rgba(255, 186, 0, 0.12)';
+    if (props.$rankType === 'silver') return 'rgba(191, 242, 242, 0.12)';
+    if (props.$rankType === 'bronze') return 'rgba(242, 191, 166, 0.12)';
+    return 'rgba(255, 255, 255, 0.06)';
+  }};
   }
 `;
 
