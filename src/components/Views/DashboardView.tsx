@@ -20,6 +20,7 @@ import {
     DiscountTag,
     CodeBtn
 } from './View.styles';
+import writeText from '../../lib/utils/clipboard';
 
 const GoldTrophy = () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -54,24 +55,9 @@ interface Firm {
 const DashboardView: React.FC = () => {
     const handleCopy = async (text: string) => {
         try {
-            if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                await navigator.clipboard.writeText(text);
-            } else {
-                // fallback for older browsers: use a temporary textarea
-                const el = document.createElement('textarea');
-                el.value = text;
-                // avoid scrolling to bottom
-                el.setAttribute('readonly', '');
-                el.style.position = 'absolute';
-                el.style.left = '-9999px';
-                document.body.appendChild(el);
-                el.select();
-                document.execCommand('copy');
-                document.body.removeChild(el);
-            }
+            await writeText(text);
             alert(`Copied code: ${text}`);
         } catch (err) {
-            // graceful fallback: prompt the user with the code so they can copy manually
             // eslint-disable-next-line no-alert
             alert(`Could not copy to clipboard. Please copy manually: ${text}`);
         }

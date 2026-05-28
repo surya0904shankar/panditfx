@@ -25,6 +25,8 @@ import {
     DialogActions,
     Button
 } from './TradeDialog.styles';
+import { getJSON, setJSON, TEMPLATE_STORAGE_KEY } from '../../lib/utils/storage';
+import { revokeObjectURL } from '../../lib/utils/imageUtils';
 
 interface TradeDialogProps {
     formData: {
@@ -40,7 +42,6 @@ interface TradeDialogProps {
     isEditing?: boolean;
 }
 
-const TEMPLATE_STORAGE_KEY = 'tradeNoteTemplates';
 
 type NoteTemplate = {
     id: string;
@@ -91,13 +92,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [templates, setTemplates] = useState<NoteTemplate[]>(() => {
-        if (typeof window === 'undefined') return [];
-
         try {
-            const savedTemplates = localStorage.getItem(TEMPLATE_STORAGE_KEY);
-            if (!savedTemplates) return [];
-
-            const parsed = JSON.parse(savedTemplates) as unknown[];
+            const parsed = getJSON<unknown[]>(TEMPLATE_STORAGE_KEY) || [];
             return parsed
                 .map((template, index) => normalizeTemplate(template, index))
                 .filter((template): template is NoteTemplate => Boolean(template));
@@ -110,11 +106,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     const [selectedTemplateId, setSelectedTemplateId] = useState('');
 
     useEffect(() => {
-        try {
-            localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates));
-        } catch (error) {
-            console.error('Error saving note templates:', error);
-        }
+        setJSON(TEMPLATE_STORAGE_KEY, templates);
     }, [templates]);
 
     const canSaveTemplate = useMemo(() => formData.notes.trim().length > 0, [formData.notes]);
@@ -192,9 +184,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                                 onClick={() => {
                                     handleInputChange('image', '');
                                     setSelectedFile(null);
-                                    if (formData.image.startsWith('blob:')) {
-                                        URL.revokeObjectURL(formData.image);
-                                    }
+                                    revokeObjectURL(formData.image);
                                 }}
                             >
                                 <PreviewImage src={formData.image} alt="Preview" />

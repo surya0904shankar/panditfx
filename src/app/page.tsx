@@ -8,7 +8,7 @@ import TradeDialog from '../components/TradeDialog/TradeDialog';
 import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
 import { Trade } from '../types';
-import { saveImageToDB, getImageFromDB, deleteImageFromDB } from '../lib/db';
+import { saveImageToDB, deleteImageFromDB } from '../lib/db';
 import { X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import {
     AppContainer,
@@ -17,6 +17,8 @@ import {
     FullScreenImage,
     CloseButton
 } from './page.styles';
+import { getJSON, setJSON, TRADING_JOURNAL_KEY, APP_THEME_KEY } from '../lib/utils/storage';
+import { createObjectURL, revokeObjectURL, getImageUrlFromDB } from '../lib/utils/imageUtils';
 
 export default function Home() {
     const [trades, setTrades] = useState<Trade[]>([]);
@@ -41,11 +43,11 @@ export default function Home() {
     const [mounted, setMounted] = useState(false);
 
     const loadData = () => {
-        const savedTrades = localStorage.getItem('tradingJournal');
-        if (savedTrades) setTrades(JSON.parse(savedTrades));
+        const savedTrades = getJSON<any[]>(TRADING_JOURNAL_KEY);
+        if (savedTrades) setTrades(savedTrades);
         else setTrades([]);
 
-        const savedTheme = localStorage.getItem('appTheme');
+        const savedTheme = getJSON<string>(APP_THEME_KEY);
         if (savedTheme) setCurrentTheme(savedTheme);
     };
 
@@ -56,13 +58,13 @@ export default function Home() {
 
     useEffect(() => {
         if (mounted) {
-            localStorage.setItem('tradingJournal', JSON.stringify(trades));
+            setJSON(TRADING_JOURNAL_KEY, trades);
         }
     }, [trades, mounted]);
 
     useEffect(() => {
         if (mounted) {
-            localStorage.setItem('appTheme', currentTheme);
+            setJSON(APP_THEME_KEY, currentTheme);
         }
     }, [currentTheme, mounted]);
 
@@ -73,11 +75,8 @@ export default function Home() {
             for (const trade of trades) {
                 if (trade.imageId) {
                     try {
-                        const file = await getImageFromDB(trade.imageId);
-                        if (file) {
-                            const url = URL.createObjectURL(file);
-                            urls[trade.imageId] = url;
-                        }
+                        const url = await getImageUrlFromDB(trade.imageId);
+                        if (url) urls[trade.imageId] = url;
                     } catch (error) {
                         console.error('Error loading image from DB:', error);
                     }
@@ -91,11 +90,7 @@ export default function Home() {
 
     useEffect(() => {
         return () => {
-            Object.values(imageUrls).forEach(url => {
-                if (url.startsWith('blob:')) {
-                    URL.revokeObjectURL(url);
-                }
-            });
+            Object.values(imageUrls).forEach(url => revokeObjectURL(url));
         };
     }, [imageUrls]);
 
@@ -124,9 +119,7 @@ export default function Home() {
     const closeDialog = () => {
         setShowDialog(false);
         setEditingTradeId(null);
-        if (formData.image && formData.image.startsWith('blob:')) {
-            URL.revokeObjectURL(formData.image);
-        }
+        revokeObjectURL(formData.image);
     };
 
     const handleInputChange = (field: string, value: string) => {
@@ -137,7 +130,7 @@ export default function Home() {
         const file = event.target.files?.[0];
         if (file) {
             setSelectedFile(file);
-            const objectURL = URL.createObjectURL(file);
+            const objectURL = createObjectURL(file);
             handleInputChange('image', objectURL);
         }
     };
@@ -158,12 +151,10 @@ export default function Home() {
                 if (!nextImageId) nextImageId = `img_${editingTradeId}`;
                 try {
                     await saveImageToDB(nextImageId, selectedFile);
-                    const newUrl = URL.createObjectURL(selectedFile);
+                    const newUrl = createObjectURL(selectedFile);
                     setImageUrls(prev => {
                         const previousUrl = prev[nextImageId!];
-                        if (previousUrl && previousUrl.startsWith('blob:')) {
-                            URL.revokeObjectURL(previousUrl);
-                        }
+                        if (previousUrl) revokeObjectURL(previousUrl);
                         return { ...prev, [nextImageId!]: newUrl };
                     });
                 } catch (error) {
@@ -183,9 +174,7 @@ export default function Home() {
                 setImageUrls(prev => {
                     const copy = { ...prev };
                     const oldUrl = copy[tradeToEdit.imageId!];
-                    if (oldUrl && oldUrl.startsWith('blob:')) {
-                        URL.revokeObjectURL(oldUrl);
-                    }
+                    if (oldUrl) revokeObjectURL(oldUrl);
                     delete copy[tradeToEdit.imageId!];
                     return copy;
                 });
@@ -249,7 +238,7 @@ export default function Home() {
         setTrades(prevTrades => [...prevTrades, newTrade]);
 
         if (selectedFile) {
-            const url = URL.createObjectURL(selectedFile);
+            const url = createObjectURL(selectedFile);
             setImageUrls(prev => ({ ...prev, [imageId!]: url }));
         }
 
@@ -263,7 +252,7 @@ export default function Home() {
             try {
                 await deleteImageFromDB(tradeToDelete.imageId);
                 if (imageUrls[tradeToDelete.imageId]) {
-                    URL.revokeObjectURL(imageUrls[tradeToDelete.imageId]);
+                    revokeObjectURL(imageUrls[tradeToDelete.imageId]);
                 }
                 setImageUrls(prev => {
                     const newUrls = { ...prev };
@@ -286,9 +275,8 @@ export default function Home() {
         }
 
         try {
-            const file = await getImageFromDB(trade.imageId);
-            if (file) {
-                const url = URL.createObjectURL(file);
+            const url = await getImageUrlFromDB(trade.imageId);
+            if (url) {
                 setImageUrls(prev => ({ ...prev, [trade.imageId!]: url }));
             } else {
                 console.warn('Image not found in DB for', trade.imageId);
@@ -316,7 +304,7 @@ export default function Home() {
         setImageUrls(prev => {
             const copy = { ...prev };
             if (copy[trade.imageId!]) {
-                URL.revokeObjectURL(copy[trade.imageId!]);
+                revokeObjectURL(copy[trade.imageId!]);
                 delete copy[trade.imageId!];
             }
             return copy;

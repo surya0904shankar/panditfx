@@ -1,5 +1,7 @@
 import JSZip from 'jszip';
 import { getAllImagesFromDB, clearAllImagesFromDB, saveImageObjectToDB } from './db';
+import { getJSON, setJSON, TRADING_JOURNAL_KEY, TRADING_PNL_KEY } from './utils/storage';
+import { downloadBlob } from './utils/imageUtils';
 
 interface BackupMetadata {
     trades: any[];
@@ -12,12 +14,12 @@ export const exportData = async () => {
     try {
         const zip = new JSZip();
 
-        const savedTrades = localStorage.getItem('tradingJournal');
-        const savedPnL = localStorage.getItem('tradingPnL');
+        const savedTrades = getJSON<any[]>(TRADING_JOURNAL_KEY) || [];
+        const savedPnL = getJSON<any>(TRADING_PNL_KEY) || {};
 
         const metadata: BackupMetadata = {
-            trades: savedTrades ? JSON.parse(savedTrades) : [],
-            pnlData: savedPnL ? JSON.parse(savedPnL) : {},
+            trades: savedTrades,
+            pnlData: savedPnL,
             version: '2.0',
             timestamp: Date.now()
         };
@@ -47,24 +49,9 @@ export const exportData = async () => {
         });
 
         // Trigger download
-        const url = URL.createObjectURL(content);
-        const a = document.createElement('a');
         const date = new Date().toISOString().split('T')[0];
         const filename = `trading_journal_backup_${date}.zip`;
-
-        a.style.display = 'none';
-        a.href = url;
-        a.download = filename;
-
-        // Some browsers require the link to be in the DOM
-        document.body.appendChild(a);
-        a.click();
-
-        // Cleanup with delay to ensure download starts
-        setTimeout(() => {
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }, 100);
+        downloadBlob(content, filename);
 
         return true;
     } catch (error) {
@@ -84,8 +71,8 @@ export const importData = async (file: File) => {
         const metadata: BackupMetadata = JSON.parse(dataJson);
 
         // Restore localStorage
-        localStorage.setItem('tradingJournal', JSON.stringify(metadata.trades));
-        localStorage.setItem('tradingPnL', JSON.stringify(metadata.pnlData));
+        setJSON(TRADING_JOURNAL_KEY, metadata.trades);
+        setJSON(TRADING_PNL_KEY, metadata.pnlData);
 
         // Restore IndexedDB images
         await clearAllImagesFromDB();
