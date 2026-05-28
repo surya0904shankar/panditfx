@@ -51,6 +51,13 @@ export const DialogOverlay = styled.div`
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  will-change: opacity, transform;
+
+  @media (pointer: coarse), (max-width: 768px), (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(2, 6, 23, 0.78);
+  }
 
   @media (max-width: 768px) {
     align-items: flex-start;
@@ -88,25 +95,12 @@ export const Dialog = styled.div`
   max-height: calc(100vh - 40px);
   -webkit-overflow-scrolling: touch;
 
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.03);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 
   &::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 999px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-  }
-
-  &::-webkit-scrollbar-corner {
-    background: rgba(255, 255, 255, 0.03);
+    width: 0;
+    height: 0;
   }
 
   &::before {
@@ -130,7 +124,13 @@ export const Dialog = styled.div`
   @media (max-width: 768px) {
     padding: 20px 20px 28px;
     max-width: 100%;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100vh - 24px);
+    /* avoid dynamic viewport unit repaint issues on mobile */
+    @media (pointer: coarse), (prefers-reduced-transparency: reduce) {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: linear-gradient(135deg, rgba(24, 24, 27, 0.9), rgba(10, 10, 12, 0.86));
+    }
   }
 `;
 

@@ -50,3 +50,11 @@ html {
 .min-h-screen {
   min-height: 100vh;
 }
+
+/* Reduce heavy transparency effects on touch devices to avoid repaint-induced flashing */
+@media (pointer: coarse), (max-width: 768px), (prefers-reduced-transparency: reduce) {
+  * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

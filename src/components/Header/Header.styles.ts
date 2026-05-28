@@ -99,6 +99,11 @@ export const ViewToggle = styled.div`
 
   backdrop-filter: blur(12px);
 
+  @media (pointer: coarse), (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,0.03);
 `;
@@ -174,6 +179,11 @@ export const AddJournalButton = styled.button`
 
   backdrop-filter: blur(10px);
 
+  @media (pointer: coarse), (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   transition: all 0.25s ease;
 
   box-shadow:
@@ -224,6 +234,11 @@ export const SettingsButton = styled.button`
   cursor: pointer;
 
   backdrop-filter: blur(10px);
+
+  @media (pointer: coarse), (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 
   transition: all 0.22s ease;
 
