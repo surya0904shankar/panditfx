@@ -9,8 +9,13 @@ const nextConfig: NextConfig = {
     redirects: async () => {
         return [
             {
+                source: '/twitter',
+                destination: 'https://x.com/fx_pandit7',
+                permanent: false,
+            },
+            {
                 source: '/telegram',
-                destination: 'https://t.me/yourhandle',
+                destination: 'https://t.me/panditfx7',
                 permanent: false,
             },
             {
@@ -43,6 +48,7 @@ const nextConfig: NextConfig = {
                 destination: 'https://app.fundingpips.com/register?ref=05C7A03E',
                 permanent: false,
             },
+
         ];
     },
 };

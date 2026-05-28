@@ -8,16 +8,17 @@ import {
     SocialLinks,
     SocialIconLink,
 } from './Footer.styles';
+import { button } from 'framer-motion/client';
 
 const Footer: React.FC = () => {
     return (
         <FooterContainer>
             <FooterContent>
                 <SocialLinks>
-                    <SocialIconLink href="https://twitter.com/yourhandle" target="_blank" rel="noopener noreferrer" aria-label="Twitter">
+                    <SocialIconLink href="/twitter" target="_blank" rel="noopener noreferrer" aria-label="Twitter">
                         <Twitter size={16} />
                     </SocialIconLink>
-                    <SocialIconLink href="https://t.me/yourhandle" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
+                    <SocialIconLink href="/telegram" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
                         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
                             <path d="M22 4L2 12L10 14L14 22L22 4Z" fill="currentColor" />
                         </svg>
@@ -29,10 +30,12 @@ const Footer: React.FC = () => {
                     <SocialIconLink href="/instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                         <Instagram size={16} />
                     </SocialIconLink>
-                    <SocialIconLink href="https://youtube.com/yourchannel" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                    <SocialIconLink href="/youtube" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
                         <Youtube size={16} />
                     </SocialIconLink>
-                    <SocialIconLink href="https://play.google.com/store/apps/details?id=your.app.id" target="_blank" rel="noopener noreferrer" aria-label="Google Play Store">
+                    <SocialIconLink
+                   
+                    href="https://play.google.com/store/apps/details?id=your.app.id" target="_blank" rel="noopener noreferrer" aria-label="Google Play Store">
                         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
                             <path d="M3 2v20l18-10L3 2z" fill="currentColor" />
                         </svg>
