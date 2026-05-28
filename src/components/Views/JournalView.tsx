@@ -20,7 +20,9 @@ interface JournalViewProps {
     journalTradesByDate: { date: string; trades: Trade[] }[];
     imageUrls: Record<string, string>;
     deleteTrade: (id: string) => void;
-    handleImageClick: (url: string) => void;
+    handleImageClick: (tradeId: string) => void;
+    handleReloadImage?: (tradeId: string) => void;
+    handleRemoveImage?: (tradeId: string) => void;
     formatDateHeader: (date: string) => string;
 }
 
@@ -29,6 +31,8 @@ const JournalView: React.FC<JournalViewProps> = ({
     imageUrls,
     deleteTrade,
     handleImageClick,
+    handleReloadImage,
+    handleRemoveImage,
     formatDateHeader
 }) => {
     return (
@@ -75,15 +79,34 @@ const JournalView: React.FC<JournalViewProps> = ({
                                 </PostHeader>
 
                                 <PostContent>
-                                    {trade.imageId && imageUrls[trade.imageId] && (
-                                        <ImageSection onClick={() => handleImageClick(imageUrls[trade.imageId!])}>
-                                            <PostImage
-                                                src={imageUrls[trade.imageId]}
-                                                alt="Trade chart"
-                                            />
-                                            
-                                        </ImageSection>
-                                    )}
+                                    {trade.imageId ? (
+                                        imageUrls[trade.imageId] ? (
+                                            <ImageSection onClick={() => handleImageClick(trade.id)}>
+                                                <PostImage
+                                                    src={imageUrls[trade.imageId]}
+                                                    alt="Trade chart"
+                                                />
+                                            </ImageSection>
+                                        ) : (
+                                            <ImageSection style={{ cursor: 'default', padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                                                <div style={{ width: '100%', height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.02)', borderRadius: 8, color: '#A1A1AA' }}>
+                                                    Image unavailable
+                                                </div>
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                    {handleReloadImage && (
+                                                        <button onClick={() => handleReloadImage(trade.id)} style={{ padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.06)', color: 'white', cursor: 'pointer' }}>
+                                                            Retry
+                                                        </button>
+                                                    )}
+                                                    {handleRemoveImage && (
+                                                        <button onClick={() => handleRemoveImage(trade.id)} style={{ padding: '8px 12px', borderRadius: 8, background: 'transparent', border: '1px solid rgba(255,255,255,0.06)', color: 'white', cursor: 'pointer' }}>
+                                                            Remove image
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </ImageSection>
+                                        )
+                                    ) : null}
 
                                     {trade.notes && (
                                         <NotesSection $hasImage={!!trade.imageId}>

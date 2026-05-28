@@ -462,19 +462,29 @@ export const FullScreenOverlay = styled.div`
   align-items: center;
   justify-content: center;
   z-index: 3000;
-  padding: 40px;
+  padding: 12px;
   animation: ${fadeIn} 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  @media (min-width: 1024px) {
+    padding: 24px 32px;
+  }
 `;
 
 export const FullScreenImage = styled.img`
-  max-width: 90%;
-  max-height: 90%;
-  border-radius: ${theme.radius.lg};
-  box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  width: auto;
+  height: auto;
+  max-width: 98vw;
+  max-height: 98vh;
+  border-radius: 8px;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   object-fit: contain;
   transform: scale(1);
-  animation: ${fadeIn} 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: ${fadeIn} 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+
+  @media (min-width: 1200px) {
+    border-radius: ${theme.radius.lg};
+  }
 `;
 
 export const CloseButton = styled.button`

@@ -9,7 +9,7 @@ import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
 import { Trade } from '../types';
 import { saveImageToDB, getImageFromDB, deleteImageFromDB } from '../lib/db';
-import { X } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
     AppContainer,
     Container,
@@ -23,6 +23,7 @@ export default function Home() {
     const [viewMode, setViewMode] = useState<ViewMode>('table');
     const [showDialog, setShowDialog] = useState(false);
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
+    const [fullScreenIndex, setFullScreenIndex] = useState<number | null>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
     const [showSettings, setShowSettings] = useState(false);
@@ -195,6 +196,53 @@ export default function Home() {
         setTrades(prevTrades => prevTrades.filter(trade => trade.id !== tradeId));
     };
 
+    const reloadImage = async (tradeId: string) => {
+        const trade = trades.find(t => t.id === tradeId);
+        if (!trade || !trade.imageId) {
+            console.warn('No imageId to reload for trade', tradeId);
+            return;
+        }
+
+        try {
+            const file = await getImageFromDB(trade.imageId);
+            if (file) {
+                const url = URL.createObjectURL(file);
+                setImageUrls(prev => ({ ...prev, [trade.imageId!]: url }));
+            } else {
+                console.warn('Image not found in DB for', trade.imageId);
+                alert('Image not found in storage. You can remove the image from this entry.');
+            }
+        } catch (err) {
+            console.error('Error reloading image from DB:', err);
+            alert('Failed to reload image. See console for details.');
+        }
+    };
+
+    const removeImageFromTrade = async (tradeId: string) => {
+        const trade = trades.find(t => t.id === tradeId);
+        if (!trade || !trade.imageId) return;
+
+        const confirmRemove = window.confirm('Remove the image from this journal entry? This will delete it from local storage.');
+        if (!confirmRemove) return;
+
+        try {
+            await deleteImageFromDB(trade.imageId);
+        } catch (err) {
+            console.error('Error deleting image from DB:', err);
+        }
+
+        setImageUrls(prev => {
+            const copy = { ...prev };
+            if (copy[trade.imageId!]) {
+                URL.revokeObjectURL(copy[trade.imageId!]);
+                delete copy[trade.imageId!];
+            }
+            return copy;
+        });
+
+        setTrades(prev => prev.map(t => t.id === tradeId ? { ...t, imageId: null } : t));
+    };
+
     const getRecentDates = () => {
         const dates = [];
         for (let i = 0; i < 7; i++) {
@@ -227,6 +275,71 @@ export default function Home() {
         trades: getJournalTradesForDate(date)
     })).filter(day => day.trades.length > 0);
 
+
+    // Build a flat ordered list of trades that have images (most-recent order)
+    const imageEntries: { id: string; url: string }[] = journalTradesByDate
+        .flatMap(day => day.trades)
+        .filter(t => t.imageId && imageUrls[t.imageId])
+        .map(t => ({ id: t.id, url: imageUrls[t.imageId!] }));
+
+    const openFullScreenById = (tradeId: string) => {
+        const idx = imageEntries.findIndex(e => e.id === tradeId);
+        if (idx >= 0) {
+            setFullScreenIndex(idx);
+            setFullScreenImage(imageEntries[idx].url);
+        }
+    };
+
+    const showPrevImage = () => {
+        if (fullScreenIndex == null || imageEntries.length === 0) return;
+        const prev = (fullScreenIndex - 1 + imageEntries.length) % imageEntries.length;
+        setFullScreenIndex(prev);
+        setFullScreenImage(imageEntries[prev].url);
+    };
+
+    const showNextImage = () => {
+        if (fullScreenIndex == null || imageEntries.length === 0) return;
+        const next = (fullScreenIndex + 1) % imageEntries.length;
+        setFullScreenIndex(next);
+        setFullScreenImage(imageEntries[next].url);
+    };
+
+    // Touch/swipe handling
+    const touchStartX = useRef<number | null>(null);
+    const touchDelta = useRef(0);
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+        touchStartX.current = e.touches[0].clientX;
+        touchDelta.current = 0;
+    };
+
+    const handleTouchMove = (e: React.TouchEvent) => {
+        if (touchStartX.current == null) return;
+        touchDelta.current = e.touches[0].clientX - touchStartX.current;
+    };
+
+    const handleTouchEnd = () => {
+        if (touchDelta.current > 50) {
+            showPrevImage();
+        } else if (touchDelta.current < -50) {
+            showNextImage();
+        }
+        touchStartX.current = null;
+        touchDelta.current = 0;
+    };
+
+    // Keyboard navigation while viewer open
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (!fullScreenImage) return;
+            if (e.key === 'ArrowLeft') showPrevImage();
+            if (e.key === 'ArrowRight') showNextImage();
+            if (e.key === 'Escape') { setFullScreenImage(null); setFullScreenIndex(null); }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [fullScreenImage, fullScreenIndex, imageEntries.length]);
+
     if (!mounted) return null; // Prevent hydration errors
 
     return (
@@ -246,7 +359,9 @@ export default function Home() {
                         journalTradesByDate={journalTradesByDate}
                         imageUrls={imageUrls}
                         deleteTrade={deleteTrade}
-                        handleImageClick={setFullScreenImage}
+                        handleImageClick={openFullScreenById}
+                        handleReloadImage={reloadImage}
+                        handleRemoveImage={removeImageFromTrade}
                         formatDateHeader={formatDateHeader}
                     />
                 ) : null}
@@ -273,13 +388,67 @@ export default function Home() {
 
 
                 {fullScreenImage && (
-                    <FullScreenOverlay onClick={() => setFullScreenImage(null)}>
+                    <FullScreenOverlay
+                        onClick={() => { setFullScreenImage(null); setFullScreenIndex(null); }}
+                        onTouchStart={handleTouchStart}
+                        onTouchMove={handleTouchMove}
+                        onTouchEnd={handleTouchEnd}
+                    >
+                        <button
+                            aria-label="Previous image"
+                            onClick={(e) => { e.stopPropagation(); showPrevImage(); }}
+                            style={{
+                                position: 'absolute',
+                                left: 12,
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                zIndex: 3002,
+                                background: 'rgba(0,0,0,0.35)',
+                                border: '1px solid rgba(255,255,255,0.06)',
+                                color: 'white',
+                                width: 48,
+                                height: 48,
+                                borderRadius: 999,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            <ChevronLeft size={20} />
+                        </button>
+
                         <FullScreenImage
                             src={fullScreenImage}
                             alt="Full screen trade chart"
                             onClick={e => e.stopPropagation()}
                         />
-                        <CloseButton onClick={() => setFullScreenImage(null)}>
+
+                        <button
+                            aria-label="Next image"
+                            onClick={(e) => { e.stopPropagation(); showNextImage(); }}
+                            style={{
+                                position: 'absolute',
+                                right: 12,
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                zIndex: 3002,
+                                background: 'rgba(0,0,0,0.35)',
+                                border: '1px solid rgba(255,255,255,0.06)',
+                                color: 'white',
+                                width: 48,
+                                height: 48,
+                                borderRadius: 999,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            <ChevronRight size={20} />
+                        </button>
+
+                        <CloseButton onClick={() => { setFullScreenImage(null); setFullScreenIndex(null); }}>
                             <X size={24} />
                         </CloseButton>
                     </FullScreenOverlay>
