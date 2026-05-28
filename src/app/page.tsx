@@ -56,6 +56,23 @@ export default function Home() {
         loadData();
     }, []);
 
+    // Set CSS --vh for mobile viewport handling to prevent layout jumps
+    useEffect(() => {
+        const setVh = () => {
+            if (typeof window === 'undefined') return;
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+        };
+
+        setVh();
+        window.addEventListener('resize', setVh);
+        window.addEventListener('orientationchange', setVh);
+        return () => {
+            window.removeEventListener('resize', setVh);
+            window.removeEventListener('orientationchange', setVh);
+        };
+    }, []);
+
     useEffect(() => {
         if (mounted) {
             setJSON(TRADING_JOURNAL_KEY, trades);

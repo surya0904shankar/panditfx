@@ -92,7 +92,7 @@ export const Dialog = styled.div`
   overflow-x: hidden;
   overflow-y: auto;
   isolation: isolate;
-  max-height: calc(100vh - 40px);
+  max-height: calc(var(--vh, 1vh) * 100 - 40px);
   -webkit-overflow-scrolling: touch;
 
   scrollbar-width: none;
@@ -124,7 +124,7 @@ export const Dialog = styled.div`
   @media (max-width: 768px) {
     padding: 20px 20px 28px;
     max-width: 100%;
-    max-height: calc(100vh - 24px);
+    max-height: calc(var(--vh, 1vh) * 100 - 24px);
     /* avoid dynamic viewport unit repaint issues on mobile */
     @media (pointer: coarse), (prefers-reduced-transparency: reduce) {
       backdrop-filter: none;

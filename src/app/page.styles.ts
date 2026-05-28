@@ -32,7 +32,7 @@ const theme = {
 };
 
 export const AppContainer = styled.div<{ $currentTheme?: string }>`
-  min-height: 100vh;
+  min-height: calc(var(--vh, 1vh) * 100);
   padding: 40px 20px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: ${theme.colors.text.primary};
