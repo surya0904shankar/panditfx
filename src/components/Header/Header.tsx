@@ -3,6 +3,7 @@ import { Grid, List, Plus } from 'lucide-react';
 import {
     HeaderRow,
     Title,
+    FXText,
     ControlsContainer,
     ViewToggle,
     ToggleButton,
@@ -24,7 +25,9 @@ const Header: React.FC<HeaderProps> = ({ viewMode, setViewMode, openDialog, onOp
     return (
         <HeaderRow>
             <Title onClick={() => setViewMode('table')}>
-                PanditFX
+                Pandit
+               <FXText>FX</FXText>
+                
             </Title>
 
             <ControlsContainer>

@@ -26,8 +26,8 @@ const Overlay = styled.div`
   animation: fadeIn 0.25s ease;
 
   @media (max-width: 768px) {
-    align-items: flex-end;
-    padding: 14px;
+    align-items: center;
+    padding: 12px;
   }
 `;
 
@@ -122,7 +122,7 @@ const Title = styled.h2`
   font-size: 1.7rem;
   font-weight: 800;
 
-  margin-bottom: 8px;
+  margin: 0 0 8px 0;
 
   letter-spacing: -0.03em;
 `;

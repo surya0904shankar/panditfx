@@ -71,9 +71,24 @@ export const Title = styled.h1`
     transform: translateY(-1px);
   }
 
+  
+
   @media (max-width: 768px) {
-    font-size: 1.15rem;
+    font-size: 2rem;
   }
+`;
+
+export const FXText = styled.span`
+  background: linear-gradient(
+    135deg,
+    #8c00ff 0%,
+    #b235ff 50%,
+    #5100ff 100%
+  );
+
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 `;
 
 export const ControlsContainer = styled.div`

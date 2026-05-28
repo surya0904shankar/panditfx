@@ -60,7 +60,7 @@ export const DialogOverlay = styled.div`
   }
 
   @media (max-width: 768px) {
-    align-items: flex-start;
+    align-items: center;
     padding: 12px 12px 24px;
   }
 `;
