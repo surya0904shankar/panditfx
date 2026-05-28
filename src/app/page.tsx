@@ -9,7 +9,7 @@ import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
 import { Trade } from '../types';
 import { saveImageToDB, getImageFromDB, deleteImageFromDB } from '../lib/db';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import {
     AppContainer,
     Container,
@@ -24,6 +24,7 @@ export default function Home() {
     const [showDialog, setShowDialog] = useState(false);
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
     const [fullScreenIndex, setFullScreenIndex] = useState<number | null>(null);
+    const [notesExpanded, setNotesExpanded] = useState(true);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
     const [showSettings, setShowSettings] = useState(false);
@@ -277,16 +278,25 @@ export default function Home() {
 
 
     // Build a flat ordered list of trades that have images (most-recent order)
-    const imageEntries: { id: string; url: string }[] = journalTradesByDate
+    const imageEntries: { id: string; url: string; notes: string; date: string; timestamp: string }[] = journalTradesByDate
         .flatMap(day => day.trades)
         .filter(t => t.imageId && imageUrls[t.imageId])
-        .map(t => ({ id: t.id, url: imageUrls[t.imageId!] }));
+        .map(t => ({
+            id: t.id,
+            url: imageUrls[t.imageId!],
+            notes: t.notes || '',
+            date: t.date,
+            timestamp: t.timestamp,
+        }));
+
+    const currentFullScreenTrade = fullScreenIndex != null ? imageEntries[fullScreenIndex] : null;
 
     const openFullScreenById = (tradeId: string) => {
         const idx = imageEntries.findIndex(e => e.id === tradeId);
         if (idx >= 0) {
             setFullScreenIndex(idx);
             setFullScreenImage(imageEntries[idx].url);
+            setNotesExpanded(true);
         }
     };
 
@@ -334,7 +344,7 @@ export default function Home() {
             if (!fullScreenImage) return;
             if (e.key === 'ArrowLeft') showPrevImage();
             if (e.key === 'ArrowRight') showNextImage();
-            if (e.key === 'Escape') { setFullScreenImage(null); setFullScreenIndex(null); }
+            if (e.key === 'Escape') { setFullScreenImage(null); setFullScreenIndex(null); setNotesExpanded(true); }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
@@ -418,11 +428,78 @@ export default function Home() {
                             <ChevronLeft size={20} />
                         </button>
 
-                        <FullScreenImage
-                            src={fullScreenImage}
-                            alt="Full screen trade chart"
-                            onClick={e => e.stopPropagation()}
-                        />
+                        <div
+                            style={{
+                                position: 'relative',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                maxWidth: '100%',
+                                maxHeight: '100%',
+                            }}
+                        >
+                            <FullScreenImage
+                                src={fullScreenImage}
+                                alt="Full screen trade chart"
+                                onClick={e => e.stopPropagation()}
+                            />
+                        </div>
+
+                        {currentFullScreenTrade?.notes && (
+                            <div
+                                onClick={e => e.stopPropagation()}
+                                style={{
+                                    position: 'absolute',
+                                    left: '50%',
+                                    bottom: 18,
+                                    transform: 'translateX(-50%)',
+                                    width: 'min(900px, calc(100vw - 24px))',
+                                    maxHeight: notesExpanded ? '30vh' : '56px',
+                                    overflowY: notesExpanded ? 'auto' : 'hidden',
+                                    padding: notesExpanded ? '14px 16px' : '12px 16px',
+                                    borderRadius: 16,
+                                    background: 'rgba(0,0,0,0.55)',
+                                    border: '1px solid rgba(255,255,255,0.08)',
+                                    backdropFilter: 'blur(12px)',
+                                    color: 'rgba(255,255,255,0.92)',
+                                    boxShadow: '0 16px 40px rgba(0,0,0,0.35)',
+                                    zIndex: 1,
+                                    transition: 'max-height 0.2s ease, padding 0.2s ease',
+                                }}
+                            >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: notesExpanded ? 10 : 0, color: 'rgba(255,255,255,0.7)', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', alignItems: 'center' }}>
+                                    <span>Trade Notes</span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                        <span>{currentFullScreenTrade.timestamp}</span>
+                                        <button
+                                            type="button"
+                                            aria-label={notesExpanded ? 'Minimize notes' : 'Maximize notes'}
+                                            onClick={() => setNotesExpanded(prev => !prev)}
+                                            style={{
+                                                width: 28,
+                                                height: 28,
+                                                borderRadius: 999,
+                                                border: '1px solid rgba(255,255,255,0.12)',
+                                                background: 'rgba(255,255,255,0.06)',
+                                                color: 'white',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                cursor: 'pointer',
+                                                flexShrink: 0,
+                                            }}
+                                        >
+                                            {notesExpanded ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                                        </button>
+                                    </div>
+                                </div>
+                                {notesExpanded && (
+                                    <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 14 }}>
+                                        {currentFullScreenTrade.notes}
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                         <button
                             aria-label="Next image"
@@ -448,7 +525,7 @@ export default function Home() {
                             <ChevronRight size={20} />
                         </button>
 
-                        <CloseButton onClick={() => { setFullScreenImage(null); setFullScreenIndex(null); }}>
+                        <CloseButton onClick={() => { setFullScreenImage(null); setFullScreenIndex(null); setNotesExpanded(true); }}>
                             <X size={24} />
                         </CloseButton>
                     </FullScreenOverlay>
