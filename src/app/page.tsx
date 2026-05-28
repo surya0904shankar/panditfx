@@ -28,7 +28,7 @@ export default function Home() {
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
     const [fullScreenIndex, setFullScreenIndex] = useState<number | null>(null);
     const [notesExpanded, setNotesExpanded] = useState(true);
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [selectedFiles, setSelectedFiles] = useState<File[] | null>(null);
     const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
     const [showSettings, setShowSettings] = useState(false);
     const [currentTheme, setCurrentTheme] = useState('aurora');
@@ -90,12 +90,25 @@ export default function Home() {
         const loadImages = async () => {
             const urls: Record<string, string> = {};
             for (const trade of trades) {
+                // support legacy single imageId
                 if (trade.imageId) {
                     try {
                         const url = await getImageUrlFromDB(trade.imageId);
                         if (url) urls[trade.imageId] = url;
                     } catch (error) {
                         console.error('Error loading image from DB:', error);
+                    }
+                }
+
+                // support multiple images
+                if ((trade as any).images && Array.isArray((trade as any).images)) {
+                    for (const id of (trade as any).images) {
+                        try {
+                            const url = await getImageUrlFromDB(id);
+                            if (url) urls[id] = url;
+                        } catch (error) {
+                            console.error('Error loading image from DB:', error);
+                        }
                     }
                 }
             }
@@ -113,7 +126,7 @@ export default function Home() {
 
     const openDialog = () => {
         setFormData({ status: 'none', image: '', notes: '' });
-        setSelectedFile(null);
+        setSelectedFiles(null);
         setEditingTradeId(null);
         setShowDialog(true);
     };
@@ -122,13 +135,16 @@ export default function Home() {
         const trade = trades.find(t => t.id === tradeId);
         if (!trade) return;
 
-        const existingImageUrl = trade.imageId ? (imageUrls[trade.imageId] || '') : '';
+        // preview first image if present
+        const existingImageUrl = (trade as any).images && (trade as any).images.length > 0
+            ? (imageUrls[(trade as any).images[0]] || '')
+            : (trade.imageId ? (imageUrls[trade.imageId] || '') : '');
         setFormData({
             status: trade.status,
             image: existingImageUrl,
             notes: trade.notes,
         });
-        setSelectedFile(null);
+        setSelectedFiles(null);
         setEditingTradeId(tradeId);
         setShowDialog(true);
     };
@@ -144,58 +160,95 @@ export default function Home() {
     };
 
     const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            setSelectedFile(file);
-            const objectURL = createObjectURL(file);
+        const files = event.target.files ? Array.from(event.target.files) : [];
+        if (files.length > 0) {
+            setSelectedFiles(files);
+            const objectURL = createObjectURL(files[0]);
             handleInputChange('image', objectURL);
         }
     };
 
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (editingTradeId) {
+            if (editingTradeId) {
             const tradeToEdit = trades.find(trade => trade.id === editingTradeId);
             if (!tradeToEdit) {
                 closeDialog();
                 return;
             }
+            // editing existing trade
+            const nextImageIds: string[] = [];
 
-            let nextImageId = tradeToEdit.imageId;
+            // If user selected new files, replace existing images for the trade
+            if (selectedFiles && selectedFiles.length > 0) {
+                // delete old images if present
+                if ((tradeToEdit as any).images && Array.isArray((tradeToEdit as any).images)) {
+                    for (const oldId of (tradeToEdit as any).images) {
+                        try {
+                            await deleteImageFromDB(oldId);
+                            if (imageUrls[oldId]) {
+                                revokeObjectURL(imageUrls[oldId]);
+                            }
+                        } catch (err) {
+                            console.error('Error deleting old image from DB:', err);
+                        }
+                    }
+                } else if (tradeToEdit.imageId) {
+                    try {
+                        await deleteImageFromDB(tradeToEdit.imageId);
+                        if (imageUrls[tradeToEdit.imageId]) revokeObjectURL(imageUrls[tradeToEdit.imageId]);
+                    } catch (err) {
+                        console.error('Error deleting old image from DB:', err);
+                    }
+                }
 
-            // If user selected a new file, replace existing file in DB (or create a new image id)
-            if (selectedFile) {
-                if (!nextImageId) nextImageId = `img_${editingTradeId}`;
-                try {
-                    await saveImageToDB(nextImageId, selectedFile);
-                    const newUrl = createObjectURL(selectedFile);
-                    setImageUrls(prev => {
-                        const previousUrl = prev[nextImageId!];
-                        if (previousUrl) revokeObjectURL(previousUrl);
-                        return { ...prev, [nextImageId!]: newUrl };
-                    });
-                } catch (error) {
-                    console.error('Error updating image in DB:', error);
-                    alert('Error updating image. Please try again.');
-                    return;
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const file = selectedFiles[i];
+                    const id = `img_${editingTradeId}_${i}`;
+                    try {
+                        await saveImageToDB(id, file);
+                        const url = createObjectURL(file);
+                        setImageUrls(prev => ({ ...prev, [id]: url }));
+                        nextImageIds.push(id);
+                    } catch (err) {
+                        console.error('Error saving updated image to DB:', err);
+                        alert('Error updating images. Please try again.');
+                        return;
+                    }
                 }
             }
 
-            // If image was cleared in dialog and no new file is selected, remove old image
-            if (!formData.image && !selectedFile && tradeToEdit.imageId) {
-                try {
-                    await deleteImageFromDB(tradeToEdit.imageId);
-                } catch (error) {
-                    console.error('Error deleting old image from DB:', error);
+            // If image was cleared in dialog and no new file is selected, remove old images
+            if (!formData.image && (!selectedFiles || selectedFiles.length === 0)) {
+                if ((tradeToEdit as any).images && Array.isArray((tradeToEdit as any).images)) {
+                    for (const oldId of (tradeToEdit as any).images) {
+                        try {
+                            await deleteImageFromDB(oldId);
+                        } catch (error) {
+                            console.error('Error deleting old image from DB:', error);
+                        }
+                        setImageUrls(prev => {
+                            const copy = { ...prev };
+                            const oldUrl = copy[oldId];
+                            if (oldUrl) revokeObjectURL(oldUrl);
+                            delete copy[oldId];
+                            return copy;
+                        });
+                    }
+                } else if (tradeToEdit.imageId) {
+                    try {
+                        await deleteImageFromDB(tradeToEdit.imageId);
+                    } catch (error) {
+                        console.error('Error deleting old image from DB:', error);
+                    }
+                    setImageUrls(prev => {
+                        const copy = { ...prev };
+                        const oldUrl = copy[tradeToEdit.imageId!];
+                        if (oldUrl) revokeObjectURL(oldUrl);
+                        delete copy[tradeToEdit.imageId!];
+                        return copy;
+                    });
                 }
-                setImageUrls(prev => {
-                    const copy = { ...prev };
-                    const oldUrl = copy[tradeToEdit.imageId!];
-                    if (oldUrl) revokeObjectURL(oldUrl);
-                    delete copy[tradeToEdit.imageId!];
-                    return copy;
-                });
-                nextImageId = null;
             }
 
             setTrades(prev => prev.map(trade =>
@@ -204,7 +257,8 @@ export default function Home() {
                         ...trade,
                         status: formData.status,
                         notes: formData.notes,
-                        imageId: nextImageId,
+                        imageId: nextImageIds.length > 0 ? nextImageIds[0] : null,
+                        images: nextImageIds.length > 0 ? nextImageIds : (trade as any).images || (trade.imageId ? [trade.imageId] : []),
                       }
                     : trade,
             ));
@@ -223,23 +277,30 @@ export default function Home() {
             }
         }
 
-        if (formData.status === 'none' && !selectedFile && !formData.notes.trim()) {
+        if (formData.status === 'none' && !selectedFiles && !formData.image && !formData.notes.trim()) {
             alert('Please add an image or notes for "No Trade" entries.');
             return;
         }
 
         const tradeId = Math.random().toString(36).substring(2, 11);
         let imageId: string | null = null;
+        let images: string[] | undefined = undefined;
 
-        if (selectedFile) {
-            imageId = `img_${tradeId}`;
-            try {
-                await saveImageToDB(imageId, selectedFile);
-            } catch (error) {
-                console.error('Error saving image to DB:', error);
-                alert('Error saving image. Please try again.');
-                return;
+        if (selectedFiles && selectedFiles.length > 0) {
+            images = [];
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const file = selectedFiles[i];
+                const id = `img_${tradeId}_${i}`;
+                try {
+                    await saveImageToDB(id, file);
+                    images.push(id);
+                } catch (error) {
+                    console.error('Error saving image to DB:', error);
+                    alert('Error saving images. Please try again.');
+                    return;
+                }
             }
+            imageId = images[0] || null;
         }
 
         const newTrade: Trade = {
@@ -247,6 +308,7 @@ export default function Home() {
             date: today,
             status: formData.status as 'win' | 'loss' | 'none',
             imageId: imageId,
+            images: images,
             notes: formData.notes,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             createdAt: Date.now()
@@ -254,9 +316,13 @@ export default function Home() {
 
         setTrades(prevTrades => [...prevTrades, newTrade]);
 
-        if (selectedFile) {
-            const url = createObjectURL(selectedFile);
-            setImageUrls(prev => ({ ...prev, [imageId!]: url }));
+        if (selectedFiles && images && images.length > 0) {
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const file = selectedFiles[i];
+                const id = images[i];
+                const url = createObjectURL(file);
+                setImageUrls(prev => ({ ...prev, [id]: url }));
+            }
         }
 
         closeDialog();
@@ -265,19 +331,37 @@ export default function Home() {
     const deleteTrade = async (tradeId: string) => {
         const tradeToDelete = trades.find(trade => trade.id === tradeId);
 
-        if (tradeToDelete && tradeToDelete.imageId) {
-            try {
-                await deleteImageFromDB(tradeToDelete.imageId);
-                if (imageUrls[tradeToDelete.imageId]) {
-                    revokeObjectURL(imageUrls[tradeToDelete.imageId]);
+        if (tradeToDelete) {
+            // delete legacy single image
+            if (tradeToDelete.imageId) {
+                try {
+                    await deleteImageFromDB(tradeToDelete.imageId);
+                    if (imageUrls[tradeToDelete.imageId]) revokeObjectURL(imageUrls[tradeToDelete.imageId]);
+                    setImageUrls(prev => {
+                        const newUrls = { ...prev };
+                        delete newUrls[tradeToDelete.imageId!];
+                        return newUrls;
+                    });
+                } catch (error) {
+                    console.error('Error deleting image from DB:', error);
                 }
-                setImageUrls(prev => {
-                    const newUrls = { ...prev };
-                    delete newUrls[tradeToDelete.imageId!];
-                    return newUrls;
-                });
-            } catch (error) {
-                console.error('Error deleting image from DB:', error);
+            }
+
+            // delete multiple images
+            if ((tradeToDelete as any).images && Array.isArray((tradeToDelete as any).images)) {
+                for (const id of (tradeToDelete as any).images) {
+                    try {
+                        await deleteImageFromDB(id);
+                        if (imageUrls[id]) revokeObjectURL(imageUrls[id]);
+                        setImageUrls(prev => {
+                            const newUrls = { ...prev };
+                            delete newUrls[id];
+                            return newUrls;
+                        });
+                    } catch (error) {
+                        console.error('Error deleting image from DB:', error);
+                    }
+                }
             }
         }
 
@@ -286,12 +370,26 @@ export default function Home() {
 
     const reloadImage = async (tradeId: string) => {
         const trade = trades.find(t => t.id === tradeId);
-        if (!trade || !trade.imageId) {
-            console.warn('No imageId to reload for trade', tradeId);
+        if (!trade) {
+            console.warn('No trade found for', tradeId);
             return;
         }
 
         try {
+            // If trade has multiple images, reload them all
+            if ((trade as any).images && Array.isArray((trade as any).images)) {
+                for (const id of (trade as any).images) {
+                    const url = await getImageUrlFromDB(id);
+                    if (url) setImageUrls(prev => ({ ...prev, [id]: url }));
+                }
+                return;
+            }
+
+            if (!trade.imageId) {
+                console.warn('No imageId to reload for trade', tradeId);
+                return;
+            }
+
             const url = await getImageUrlFromDB(trade.imageId);
             if (url) {
                 setImageUrls(prev => ({ ...prev, [trade.imageId!]: url }));
@@ -307,10 +405,34 @@ export default function Home() {
 
     const removeImageFromTrade = async (tradeId: string) => {
         const trade = trades.find(t => t.id === tradeId);
-        if (!trade || !trade.imageId) return;
+        if (!trade) return;
 
-        const confirmRemove = window.confirm('Remove the image from this journal entry? This will delete it from local storage.');
+        const confirmRemove = window.confirm('Remove the image(s) from this journal entry? This will delete them from local storage.');
         if (!confirmRemove) return;
+
+        // delete multiple images
+        if ((trade as any).images && Array.isArray((trade as any).images)) {
+            for (const id of (trade as any).images) {
+                try {
+                    await deleteImageFromDB(id);
+                } catch (err) {
+                    console.error('Error deleting image from DB:', err);
+                }
+                setImageUrls(prev => {
+                    const copy = { ...prev };
+                    if (copy[id]) {
+                        revokeObjectURL(copy[id]);
+                        delete copy[id];
+                    }
+                    return copy;
+                });
+            }
+
+            setTrades(prev => prev.map(t => t.id === tradeId ? { ...t, images: [] as string[], imageId: null } : t));
+            return;
+        }
+
+        if (!trade.imageId) return;
 
         try {
             await deleteImageFromDB(trade.imageId);
@@ -344,7 +466,7 @@ export default function Home() {
     const getJournalTradesForDate = (date: string) => {
         return trades
             .filter(trade => trade.date === date)
-            .filter(trade => trade.imageId || trade.notes)
+            .filter(trade => (trade as any).images && Array.isArray((trade as any).images) && (trade as any).images.length > 0 || trade.imageId || trade.notes)
             .sort((a, b) => b.createdAt - a.createdAt);
     };
 
@@ -366,22 +488,38 @@ export default function Home() {
     // Build a flat ordered list of trades that have images (most-recent order)
     const imageEntries: { id: string; url: string; notes: string; date: string; timestamp: string }[] = journalTradesByDate
         .flatMap(day => day.trades)
-        .filter(t => t.imageId && imageUrls[t.imageId])
-        .map(t => ({
-            id: t.id,
-            url: imageUrls[t.imageId!],
-            notes: t.notes || '',
-            date: t.date,
-            timestamp: t.timestamp,
-        }));
+        .flatMap(t => {
+            const entries: { id: string; url: string; notes: string; date: string; timestamp: string }[] = [];
+            if ((t as any).images && Array.isArray((t as any).images)) {
+                for (const imgId of (t as any).images) {
+                    if (imageUrls[imgId]) {
+                        entries.push({ id: t.id, url: imageUrls[imgId], notes: t.notes || '', date: t.date, timestamp: t.timestamp });
+                    }
+                }
+            }
+            if (t.imageId && imageUrls[t.imageId]) {
+                entries.push({ id: t.id, url: imageUrls[t.imageId], notes: t.notes || '', date: t.date, timestamp: t.timestamp });
+            }
+            return entries;
+        });
 
     const currentFullScreenTrade = fullScreenIndex != null ? imageEntries[fullScreenIndex] : null;
 
-    const openFullScreenById = (tradeId: string) => {
-        const idx = imageEntries.findIndex(e => e.id === tradeId);
-        if (idx >= 0) {
-            setFullScreenIndex(idx);
-            setFullScreenImage(imageEntries[idx].url);
+    const openFullScreenById = (tradeId: string, imageIndex?: number) => {
+        // Find all entries for this trade and choose the requested imageIndex if provided
+        const pairs = imageEntries.map((e, i) => ({ e, i })).filter(p => p.e.id === tradeId);
+        if (pairs.length === 0) return;
+
+        let targetIdx: number | undefined;
+        if (typeof imageIndex === 'number' && imageIndex >= 0 && imageIndex < pairs.length) {
+            targetIdx = pairs[imageIndex].i;
+        } else {
+            targetIdx = pairs[0].i;
+        }
+
+        if (typeof targetIdx === 'number') {
+            setFullScreenIndex(targetIdx);
+            setFullScreenImage(imageEntries[targetIdx].url);
             setNotesExpanded(true);
         }
     };
@@ -470,7 +608,7 @@ export default function Home() {
                         handleImageUpload={handleImageUpload}
                         handleFormSubmit={handleFormSubmit}
                         closeDialog={closeDialog}
-                        setSelectedFile={setSelectedFile}
+                        setSelectedFiles={setSelectedFiles}
                         isEditing={Boolean(editingTradeId)}
                     />
                 )}

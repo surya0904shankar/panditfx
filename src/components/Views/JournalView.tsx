@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Trade } from '@/types';
-import { Trash2, ZoomIn, FileText, Zap, Pencil } from 'lucide-react';
+import { Trash2, ZoomIn, FileText, Zap, Pencil, ChevronRight } from 'lucide-react';
 import {
     JournalPostsContainer,
     PostCard,
@@ -26,7 +26,7 @@ interface JournalViewProps {
     imageUrls: Record<string, string>;
     deleteTrade: (id: string) => void;
     onEditTrade: (id: string) => void;
-    handleImageClick: (tradeId: string) => void;
+    handleImageClick: (tradeId: string, imageIndex?: number) => void;
     handleReloadImage?: (tradeId: string) => void;
     handleRemoveImage?: (tradeId: string) => void;
     formatDateHeader: (date: string) => string;
@@ -43,6 +43,7 @@ const JournalView: React.FC<JournalViewProps> = ({
     formatDateHeader
 }) => {
     const [journalLayout, setJournalLayout] = useState<'list' | 'grid'>('list');
+    const [hoveredStack, setHoveredStack] = useState<string | null>(null);
 
     return (
         <div style={{ width: '100%', maxWidth: journalLayout === 'grid' ? '1120px' : '800px', margin: '0 auto' }}>
@@ -116,37 +117,107 @@ const JournalView: React.FC<JournalViewProps> = ({
                                 </PostHeader>
 
                                 <PostContent>
-                                    {trade.imageId ? (
-                                        imageUrls[trade.imageId] ? (
-                                            <ImageSection onClick={() => handleImageClick(trade.id)}>
-                                                <PostImage
-                                                    src={imageUrls[trade.imageId]}
-                                                    alt="Trade chart"
-                                                />
-                                            </ImageSection>
-                                        ) : (
-                                            <ImageSection style={{ cursor: 'default', padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                                                <div style={{ width: '100%', height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.02)', borderRadius: 8, color: '#A1A1AA' }}>
-                                                    Image unavailable
-                                                </div>
-                                                <div style={{ display: 'flex', gap: 8 }}>
-                                                    {handleReloadImage && (
-                                                        <button onClick={() => handleReloadImage(trade.id)} style={{ padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.06)', color: 'white', cursor: 'pointer' }}>
-                                                            Retry
-                                                        </button>
+                                    {/* Render stacked preview when multiple images exist, fallback to single image */}
+                                    {(() => {
+                                        const imgs = (trade as any).images && Array.isArray((trade as any).images) ? (trade as any).images.filter((id: string) => imageUrls[id]) : [] as string[];
+
+                                        if (imgs.length > 1) {
+                                                const previewIds = imgs.slice(0, 3);
+                                                const remaining = imgs.length - previewIds.length;
+
+                                                return (
+                                                    <ImageSection
+                                                        onClick={() => handleImageClick(trade.id)}
+                                                        onMouseEnter={() => setHoveredStack(trade.id)}
+                                                        onMouseLeave={() => setHoveredStack(prev => prev === trade.id ? null : prev)}
+                                                        style={{ position: 'relative', cursor: 'pointer', padding: 12, display: 'flex', justifyContent: 'center', border: 'none', background: 'transparent' }}
+                                                    >
+                                                            <div style={{ position: 'relative', width: '100%', maxWidth: 720, height: 320, display: 'block', margin: '0 auto' }}>
+                                                                {/* subtle darker backplate */}
+                                                                <div style={{ position: 'absolute', left: 18, right: 18, top: 18, bottom: 18, borderRadius: 14, background: 'rgba(0,0,0,0.24)', transform: 'rotate(-1deg)', zIndex: 5, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.02)' }} />
+                                                                {previewIds.map((id: string, idx: number) => {
+                                                                    const rotations = [-3, 3, -2];
+                                                                    const offsets = [0, 10, 20];
+                                                                    const isTop = idx === previewIds.length - 1;
+                                                                    const hovered = hoveredStack === trade.id;
+                                                                    const style: React.CSSProperties = {
+                                                                        position: 'absolute',
+                                                                        left: offsets[idx],
+                                                                        top: offsets[idx] / 2,
+                                                                        width: `calc(100% - ${offsets[idx] * 2}px)`,
+                                                                        height: `calc(100% - ${offsets[idx] + 24}px)`,
+                                                                        objectFit: 'cover',
+                                                                        borderRadius: 12,
+                                                                        boxShadow: '0 26px 70px rgba(0,0,0,0.72)',
+                                                                        transform: `rotate(${rotations[idx]}deg) ${isTop && hovered ? ' translateY(-8px) scale(1.02)' : ''}`,
+                                                                        border: 'none',
+                                                                        zIndex: 10 + idx,
+                                                                        transition: 'transform 180ms ease, box-shadow 180ms ease',
+                                                                    };
+
+                                                                    return (
+                                                                        <img key={id} src={imageUrls[id]} alt={`preview-${idx}`} style={style} />
+                                                                    );
+                                                                })}
+
+                                                                {remaining > 0 && (
+                                                                    <div style={{ position: 'absolute', right: 12, top: 12, background: 'rgba(255,255,255,0.06)', color: 'white', padding: '6px 10px', borderRadius: 999, fontSize: 12, zIndex: 50, boxShadow: '0 6px 18px rgba(0,0,0,0.6)' }}>
+                                                                        +{remaining}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                    </ImageSection>
+                                                );
+                                            }
+
+                                        // Single image in images[]
+                                        if (imgs.length === 1) {
+                                            const id = imgs[0];
+                                            return (
+                                                <ImageSection onClick={() => handleImageClick(trade.id)} style={{ position: 'relative' }}>
+                                                    <PostImage src={imageUrls[id]} alt="Trade chart" />
+                                                </ImageSection>
+                                            );
+                                        }
+
+                                        // Fallback to legacy imageId
+                                        if (trade.imageId) {
+                                            return imageUrls[trade.imageId] ? (
+                                                <ImageSection onClick={() => handleImageClick(trade.id)} style={{ position: 'relative' }}>
+                                                    <PostImage src={imageUrls[trade.imageId]} alt="Trade chart" />
+                                                    {((trade as any).images && (trade as any).images.length > 1) && (
+                                                        <div style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.45)', padding: '6px 8px', borderRadius: 999, display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                            <span style={{ fontSize: 12, color: 'white' }}>{(trade as any).images.length}</span>
+                                                            <ChevronRight size={18} color="white" />
+                                                        </div>
                                                     )}
-                                                    {handleRemoveImage && (
-                                                        <button onClick={() => handleRemoveImage(trade.id)} style={{ padding: '8px 12px', borderRadius: 8, background: 'transparent', border: '1px solid rgba(255,255,255,0.06)', color: 'white', cursor: 'pointer' }}>
-                                                            Remove image
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </ImageSection>
-                                        )
-                                    ) : null}
+                                                </ImageSection>
+                                            ) : (
+                                                <ImageSection style={{ cursor: 'default', padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                                                    <div style={{ width: '100%', height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.02)', borderRadius: 8, color: '#A1A1AA' }}>
+                                                        Image unavailable
+                                                    </div>
+                                                    <div style={{ display: 'flex', gap: 8 }}>
+                                                        {handleReloadImage && (
+                                                            <button onClick={() => handleReloadImage(trade.id)} style={{ padding: '8px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.06)', color: 'white', cursor: 'pointer' }}>
+                                                                Retry
+                                                            </button>
+                                                        )}
+                                                        {handleRemoveImage && (
+                                                            <button onClick={() => handleRemoveImage(trade.id)} style={{ padding: '8px 12px', borderRadius: 8, background: 'transparent', border: '1px solid rgba(255,255,255,0.06)', color: 'white', cursor: 'pointer' }}>
+                                                                Remove image
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </ImageSection>
+                                            );
+                                        }
+
+                                        return null;
+                                    })()}
 
                                     {trade.notes && (
-                                        <NotesSection $hasImage={!!trade.imageId}>
+                                        <NotesSection $hasImage={!!trade.imageId || ((trade as any).images && (trade as any).images.length > 0)}>
                                             <NotesHeader>
                                                 <FileText size={16} />
                                                 Trade Notes

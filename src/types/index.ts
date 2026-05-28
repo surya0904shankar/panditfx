@@ -3,6 +3,7 @@ export interface Trade {
     date: string;
     status: 'win' | 'loss' | 'none';
     imageId: string | null;
+    images?: string[];
     notes: string;
     timestamp: string;
     createdAt: number;

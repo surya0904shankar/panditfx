@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import styled from 'styled-components';
 import { X, Download, Upload, ShieldAlert, Check } from 'lucide-react';
 import { exportData, importData } from '../../lib/backup';
+import { useEffect, useState } from 'react';
 
 
 const Overlay = styled.div`
@@ -280,6 +281,8 @@ interface SettingsDialogProps {
 const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored, currentTheme, onThemeChange }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    // Templates removed from settings — templates are auto-saved from dialog notes
+
     const themes = [
       { id: 'aurora', name: 'Aurora Ultra', bg: 'linear-gradient(135deg, #4f46e5 0%, #c026d3 100%)' },
       { id: 'cyber', name: 'Cyber Neon', bg: 'linear-gradient(135deg, #06d48f 0%, #48ec61 100%)' },
@@ -405,6 +408,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored
                         Restoring from a backup will replace all current trades, stats, and photos. Make sure you have a backup of your current data before proceeding.
                     </div>
                 </WarningBox>
+                {/* Templates removed from settings — they are auto-saved from journal dialog notes */}
             </Dialog>
         </Overlay>
     );

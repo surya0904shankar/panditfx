@@ -204,12 +204,14 @@ export const TemplateNameInput = styled.input`
 
 export const TemplateControls = styled.div`
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr;
   gap: 10px;
   align-items: center;
 
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
+  @media (min-width: 640px) {
+    /* on wider screens show preview/select in first column and actions on the right */
+    grid-template-columns: 1fr auto;
+    align-items: start;
   }
 `;
 
@@ -254,8 +256,10 @@ export const TemplateSelect = styled.select`
 export const TemplateActions = styled.div`
   display: flex;
   gap: 8px;
+  justify-self: end;
 
-  @media (max-width: 768px) {
+  @media (max-width: 640px) {
+    justify-self: stretch;
     justify-content: flex-start;
   }
 `;

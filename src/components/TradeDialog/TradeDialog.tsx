@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Save, Upload, TrendingUp, TrendingDown, Calendar as CalendarIcon, Plus, X } from 'lucide-react';
+import { Save, Upload, TrendingUp, TrendingDown, Calendar as CalendarIcon, X } from 'lucide-react';
 import {
     DialogOverlay,
     Dialog,
@@ -8,13 +8,6 @@ import {
     FormGroup,
     Label,
     NotesEditor,
-    TemplateControls,
-    TemplateSelect,
-    TemplateStatus,
-    TemplateActions,
-    TemplateButton,
-    TemplateNameInput,
-    TemplatePreview,
     StatusToggle,
     StatusButton,
     TextArea,
@@ -38,7 +31,7 @@ interface TradeDialogProps {
     handleImageUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
     handleFormSubmit: (e: React.FormEvent) => void;
     closeDialog: () => void;
-    setSelectedFile: (file: File | null) => void;
+    setSelectedFiles: (files: File[] | null) => void;
     isEditing?: boolean;
 }
 
@@ -87,7 +80,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     handleImageUpload,
     handleFormSubmit,
     closeDialog,
-    setSelectedFile,
+    setSelectedFiles,
     isEditing = false,
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -112,12 +105,12 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     const canSaveTemplate = useMemo(() => formData.notes.trim().length > 0, [formData.notes]);
     const selectedTemplate = templates.find(template => template.id === selectedTemplateId) || null;
 
-    const saveTemplate = () => {
-        const template = formData.notes.trim();
+    const saveTemplate = (content?: string) => {
+        const template = (content ?? formData.notes).trim();
         if (!template) return;
 
         const firstLine = template.split('\n')[0].trim();
-        const name = templateName.trim() || firstLine.slice(0, 42) || `Template ${templates.length + 1}`;
+        const name = firstLine.slice(0, 42) || `Template ${templates.length + 1}`;
         const nextTemplate: NoteTemplate = {
             id: `template_${Date.now().toString(36)}`,
             name,
@@ -139,6 +132,20 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
         handleInputChange('notes', nextNotes);
     };
 
+    // Auto-save template on form submit (creates template from first line of notes)
+    const onSubmit = (e: React.FormEvent) => {
+        // do not preventDefault here; parent handler will handle it
+        if (formData.notes && formData.notes.trim()) {
+            try {
+                saveTemplate(formData.notes);
+            } catch (err) {
+                console.error('Error auto-saving template:', err);
+            }
+        }
+
+        handleFormSubmit(e);
+    };
+
     return (
         <DialogOverlay onClick={closeDialog}>
             <Dialog onClick={(e) => e.stopPropagation()}>
@@ -146,7 +153,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                     <X size={16} />
                 </CloseIconButton>
                 <DialogTitle>{isEditing ? 'Edit Journal Entry' : 'Add Journal Entry'}</DialogTitle>
-                <form onSubmit={handleFormSubmit}>
+                <form onSubmit={onSubmit}>
                     <FormGroup>
                         <Label>Trade Status</Label>
                         <StatusToggle>
@@ -183,7 +190,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                             <ImagePreview
                                 onClick={() => {
                                     handleInputChange('image', '');
-                                    setSelectedFile(null);
+                                    setSelectedFiles(null);
                                     revokeObjectURL(formData.image);
                                 }}
                             >
@@ -195,13 +202,14 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                                     <Upload size={20} />
                                     Choose Screenshot
                                 </UploadButton>
-                                <FileInput
-                                    id="file-input"
-                                    type="file"
-                                    accept="image/*"
-                                    ref={fileInputRef}
-                                    onChange={handleImageUpload}
-                                />
+                                        <FileInput
+                                            id="file-input"
+                                            type="file"
+                                            accept="image/*"
+                                            multiple
+                                            ref={fileInputRef}
+                                            onChange={handleImageUpload}
+                                        />
                             </>
                         )}
                     </FormGroup>
@@ -215,57 +223,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                                 onChange={(e) => handleInputChange('notes', e.target.value)}
                             />
 
-                            <TemplateNameInput
-                                value={templateName}
-                                onChange={(e) => setTemplateName(e.target.value)}
-                                placeholder="Template name, optional"
-                            />
-
-                            <TemplateControls>
-                                <TemplateStatus>
-                                    {templates.length > 0
-                                        ? `${templates.length} saved template${templates.length === 1 ? '' : 's'}`
-                                        : 'No saved templates yet'}
-                                </TemplateStatus>
-
-                                <TemplateSelect
-                                    value={selectedTemplateId}
-                                    onChange={(e) => setSelectedTemplateId(e.target.value)}
-                                    disabled={templates.length === 0}
-                                >
-                                    <option value="">Choose template</option>
-                                    {templates.map((template) => (
-                                        <option key={template.id} value={template.id}>
-                                            {template.name} - {template.content.slice(0, 36)}
-                                        </option>
-                                    ))}
-                                </TemplateSelect>
-
-                                <TemplatePreview>
-                                    {selectedTemplate
-                                        ? selectedTemplate.content
-                                        : 'Select a template to preview its content.'}
-                                </TemplatePreview>
-
-                                <TemplateActions>
-                                    <TemplateButton
-                                        type="button"
-                                        className="ghost"
-                                        onClick={saveTemplate}
-                                        disabled={!canSaveTemplate}
-                                    >
-                                        <Plus size={16} />
-                                        Save
-                                    </TemplateButton>
-                                    <TemplateButton
-                                        type="button"
-                                        onClick={() => selectedTemplate && insertTemplate(selectedTemplate.content)}
-                                        disabled={!selectedTemplate}
-                                    >
-                                        Insert
-                                    </TemplateButton>
-                                </TemplateActions>
-                            </TemplateControls>
+                            {/* Templates are auto-saved from the first line of notes on Save — no UI here */}
                         </NotesEditor>
                     </FormGroup>
 
