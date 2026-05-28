@@ -136,10 +136,10 @@ export const Dialog = styled.div`
 
 export const DialogTitle = styled.h2`
   color: ${theme.colors.text.primary};
-  margin: 0 0 32px 0;
-  font-size: 1.75rem;
+  margin: 0 0 24px 0;
+  font-size: 1.5rem;
   font-weight: 700;
-  text-align: center;
+  text-align: left;
   letter-spacing: -0.02em;
 `;
 
@@ -167,13 +167,17 @@ export const CloseIconButton = styled.button`
 `;
 
 export const FormGroup = styled.div`
-  margin-bottom: 24px;
+  margin-bottom: 20px;
+
+  &:last-of-type {
+    margin-bottom: 0;
+  }
 `;
 
 export const NotesEditor = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 `;
 
 export const TemplateNameInput = styled.input`
@@ -259,16 +263,18 @@ export const TemplateActions = styled.div`
 export const Label = styled.label`
   display: block;
   color: ${theme.colors.text.secondary};
-  margin-bottom: 10px;
-  font-weight: 500;
-  font-size: 0.9rem;
+  margin-bottom: 12px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 `;
 
 export const StatusToggle = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 12px;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 `;
 
 export const StatusButton = styled.button<{ $active: boolean }>`
@@ -380,13 +386,16 @@ export const UploadButton = styled.label`
 
 export const DialogActions = styled.div`
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 12px;
   margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 `;
 
 export const Button = styled.button`
-  padding: 14px;
+  padding: 12px 20px;
   border: none;
   border-radius: ${theme.radius.md};
   font-weight: 600;
@@ -397,25 +406,36 @@ export const Button = styled.button`
   justify-content: center;
   gap: 8px;
   font-size: 0.95rem;
+  min-width: 120px;
 
   &.primary {
     background: ${theme.colors.primary};
     color: black;
+    flex: 1;
+    max-width: 240px;
     
     &:hover {
       background: #E4E4E7;
       transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    &:active {
+      transform: translateY(0);
     }
   }
 
   &.secondary {
-    background: transparent;
+    background: rgba(255, 255, 255, 0.06);
     color: ${theme.colors.text.secondary};
-    border: 1px solid ${theme.colors.border};
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    flex: 1;
+    max-width: 120px;
     
     &:hover {
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.10);
       color: ${theme.colors.text.primary};
+      border-color: rgba(255, 255, 255, 0.16);
     }
   }
 `;

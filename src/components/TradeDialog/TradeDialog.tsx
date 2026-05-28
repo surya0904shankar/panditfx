@@ -270,6 +270,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                     </FormGroup>
 
                     <DialogActions>
+                        <Button type="button" className="secondary" onClick={closeDialog}>
+                            Cancel
+                        </Button>
                         <Button type="submit" className="primary">
                             <Save size={18} />
                             {isEditing ? 'Update Entry' : 'Save Entry'}
