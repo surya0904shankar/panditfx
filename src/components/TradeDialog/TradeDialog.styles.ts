@@ -48,6 +48,11 @@ export const DialogOverlay = styled.div`
   animation: ${fadeIn} 0.2s ease-out;
   pointer-events: auto;
   isolation: isolate;
+
+  @media (max-width: 768px) {
+    align-items: flex-start;
+    padding: 12px;
+  }
 `;
 
 export const Dialog = styled.div`
@@ -74,8 +79,31 @@ export const Dialog = styled.div`
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   animation: ${fadeIn} 0.3s ease-out;
   pointer-events: auto;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   isolation: isolate;
+  max-height: calc(100vh - 40px);
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.03);
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: rgba(255, 255, 255, 0.03);
+  }
 
   &::before {
     content: '';
@@ -96,8 +124,9 @@ export const Dialog = styled.div`
   }
 
   @media (max-width: 768px) {
-    padding: 24px;
-    max-width: 90%;
+    padding: 20px;
+    max-width: 100%;
+    max-height: calc(100vh - 24px);
   }
 `;
 
@@ -112,6 +141,92 @@ export const DialogTitle = styled.h2`
 
 export const FormGroup = styled.div`
   margin-bottom: 24px;
+`;
+
+export const NotesEditor = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
+
+export const TemplateNameInput = styled.input`
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: ${theme.radius.md};
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: ${theme.colors.text.primary};
+  font-size: 0.8rem;
+  outline: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  &::placeholder {
+    color: ${theme.colors.text.tertiary};
+  }
+
+  &:focus {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+  }
+`;
+
+export const TemplateControls = styled.div`
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+export const TemplateStatus = styled.div`
+  color: ${theme.colors.text.tertiary};
+  font-size: 0.76rem;
+  line-height: 1.4;
+`;
+
+export const TemplatePreview = styled.div`
+  padding: 10px 12px;
+  border-radius: ${theme.radius.md};
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.16);
+  color: ${theme.colors.text.secondary};
+  font-size: 0.75rem;
+  line-height: 1.5;
+  max-height: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+export const TemplateSelect = styled.select`
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border-radius: ${theme.radius.md};
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: ${theme.colors.text.primary};
+  font-size: 0.8rem;
+  outline: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  option {
+    background: #0b0f14;
+    color: white;
+  }
+`;
+
+export const TemplateActions = styled.div`
+  display: flex;
+  gap: 8px;
+
+  @media (max-width: 768px) {
+    justify-content: flex-start;
+  }
 `;
 
 export const Label = styled.label`
@@ -275,5 +390,36 @@ export const Button = styled.button`
       background: rgba(255, 255, 255, 0.05);
       color: ${theme.colors.text.primary};
     }
+  }
+`;
+
+export const TemplateButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 11px;
+  border-radius: ${theme.radius.md};
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: ${theme.colors.text.primary};
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  &.ghost {
+    background: transparent;
+    color: ${theme.colors.text.secondary};
   }
 `;

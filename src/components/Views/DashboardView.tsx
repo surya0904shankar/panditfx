@@ -7,6 +7,11 @@ import {
     ComparisonHeaderTh,
     ComparisonTableRow,
     ComparisonTableTd,
+    ComparisonMobileList,
+    ComparisonMobileCard,
+    ComparisonMobileTopRow,
+    ComparisonMobileMeta,
+    ComparisonMobileActions,
     FirmCell,
     FirmLogoContainer,
     RankingBadge,
@@ -121,7 +126,7 @@ const DashboardView: React.FC = () => {
                     <tbody>
                         {firms.map((firm) => (
                             <ComparisonTableRow key={firm.rank} $rankType={firm.rankType}>
-                                <ComparisonTableTd>
+                                <ComparisonTableTd data-label="Prop Firm">
                                     <FirmCell>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                             <div style={{ width: '20px', display: 'flex', justifyContent: 'center' }}>
@@ -137,7 +142,7 @@ const DashboardView: React.FC = () => {
                                         </div>
                                     </FirmCell>
                                 </ComparisonTableTd>
-                                <ComparisonTableTd>
+                                <ComparisonTableTd data-label="Discount">
                                     <PromoBox style={{ height: '32px', width: 'fit-content' }}>
                                         <DiscountTag style={{ fontSize: '0.7rem' }}>{firm.promo.discount} OFF</DiscountTag>
                                         <CodeBtn onClick={() => handleCopy(firm.promo.code)} title="Click to copy">
@@ -146,7 +151,7 @@ const DashboardView: React.FC = () => {
                                         </CodeBtn>
                                     </PromoBox>
                                 </ComparisonTableTd>
-                                <ComparisonTableTd>
+                                <ComparisonTableTd data-label="Rating">
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                         <div style={{ display: 'flex', gap: '1px' }}>
                                             {[...Array(5)].map((_, i) => (
@@ -156,7 +161,7 @@ const DashboardView: React.FC = () => {
                                         <span style={{ fontWeight: 700, color: '#fff', fontSize: '0.85rem' }}>{firm.rating}</span>
                                     </div>
                                 </ComparisonTableTd>
-                                <ComparisonTableTd style={{ textAlign: 'center' }}>
+                                <ComparisonTableTd data-label="Action" style={{ textAlign: 'center' }}>
                                     <ActionLink href={firm.link} target="_blank" rel="noopener noreferrer" style={{ padding: '8px 24px', fontSize: '0.8rem' }}>
                                         Visit Site
                                     </ActionLink>
@@ -166,6 +171,60 @@ const DashboardView: React.FC = () => {
                     </tbody>
                 </ComparisonTable>
             </ComparisonTableWrapper>
+
+            <ComparisonMobileList>
+                {firms.map((firm) => (
+                    <ComparisonMobileCard key={firm.rank} $rankType={firm.rankType}>
+                        <ComparisonMobileTopRow>
+                            <FirmCell>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <div style={{ width: '20px', display: 'flex', justifyContent: 'center' }}>
+                                        {firm.rankType === 'gold' && <GoldTrophy />}
+                                        {firm.rankType === 'silver' && <SilverTrophy />}
+                                        {firm.rankType === 'bronze' && <BronzeTrophy />}
+                                        {firm.rankType === 'none' && <span style={{ color: 'rgba(255,255,255,0.22)', fontWeight: 800, fontSize: '0.75rem' }}>{firm.rank}</span>}
+                                    </div>
+                                    <FirmLogoContainer style={{ width: '34px', height: '34px' }}>
+                                        <img src={firm.logo} alt={firm.name} />
+                                    </FirmLogoContainer>
+                                    <div>
+                                        <div style={{ fontWeight: 800, color: 'white', fontSize: '0.95rem', lineHeight: 1.1 }}>{firm.name}</div>
+                                        <div style={{ marginTop: '4px', fontSize: '0.74rem', color: 'rgba(255,255,255,0.45)' }}>Top ranked prop firm</div>
+                                    </div>
+                                </div>
+                            </FirmCell>
+                            <ActionLink href={firm.link} target="_blank" rel="noopener noreferrer" style={{ padding: '7px 14px', fontSize: '0.74rem', whiteSpace: 'nowrap' }}>
+                                Visit
+                            </ActionLink>
+                        </ComparisonMobileTopRow>
+
+                        <ComparisonMobileMeta>
+                            <PromoBox style={{ height: '30px', width: 'fit-content' }}>
+                                <DiscountTag style={{ fontSize: '0.66rem' }}>{firm.promo.discount} OFF</DiscountTag>
+                                <CodeBtn onClick={() => handleCopy(firm.promo.code)} title="Click to copy">
+                                    {firm.promo.code}
+                                    <Copy size={12} color="rgba(255,255,255,0.4)" />
+                                </CodeBtn>
+                            </PromoBox>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <div style={{ display: 'flex', gap: '1px' }}>
+                                    {[...Array(5)].map((_, i) => (
+                                        <Star key={i} size={10} fill={i < Math.floor(firm.rating) ? '#fbbf24' : 'transparent'} color={i < Math.floor(firm.rating) ? '#fbbf24' : 'rgba(255,255,255,0.1)'} />
+                                    ))}
+                                </div>
+                                <span style={{ fontWeight: 700, color: '#fff', fontSize: '0.82rem' }}>{firm.rating}</span>
+                            </div>
+                        </ComparisonMobileMeta>
+
+                        <ComparisonMobileActions>
+                            <ActionLink href={firm.link} target="_blank" rel="noopener noreferrer" style={{ padding: '9px 14px', fontSize: '0.78rem' }}>
+                                Open Site
+                            </ActionLink>
+                        </ComparisonMobileActions>
+                    </ComparisonMobileCard>
+                ))}
+            </ComparisonMobileList>
         </div>
     );
 };

@@ -695,6 +695,10 @@ export const ComparisonTableWrapper = styled.div`
     background: rgba(255, 255, 255, 0.1);
     border-radius: 4px;
   }
+
+  @media (max-width: 768px) {
+    display: none;
+  }
 `;
 
 export const ComparisonTable = styled.table`
@@ -752,6 +756,7 @@ export const ComparisonTableRow = styled.tr<{ $rankType?: 'gold' | 'silver' | 'b
     return 'rgba(255, 255, 255, 0.06)';
   }};
   }
+
 `;
 
 export const ComparisonTableTd = styled.td`
@@ -771,6 +776,7 @@ export const ComparisonTableTd = styled.td`
     border-top-right-radius: 12px;
     border-bottom-right-radius: 12px;
   }
+
 `;
 
 export const AssetPill = styled.span`
@@ -881,4 +887,53 @@ export const ActionLink = styled.a`
     background: #f3f4f6;
     transform: scale(1.05);
   }
+
+`;
+
+export const ComparisonMobileList = styled.div`
+  display: none;
+  margin-top: 20px;
+  gap: 12px;
+
+  @media (max-width: 768px) {
+    display: grid;
+  }
+`;
+
+export const ComparisonMobileCard = styled.div<{ $rankType?: 'gold' | 'silver' | 'bronze' | 'none' }>`
+  position: relative;
+  overflow: hidden;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: ${props => {
+    if (props.$rankType === 'gold') return 'linear-gradient(135deg, rgba(255, 186, 0, 0.14), rgba(255, 255, 255, 0.04))';
+    if (props.$rankType === 'silver') return 'linear-gradient(135deg, rgba(191, 242, 242, 0.14), rgba(255, 255, 255, 0.04))';
+    if (props.$rankType === 'bronze') return 'linear-gradient(135deg, rgba(242, 191, 166, 0.14), rgba(255, 255, 255, 0.04))';
+    return 'rgba(255, 255, 255, 0.04)';
+  }};
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.25);
+`;
+
+export const ComparisonMobileTopRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+export const ComparisonMobileMeta = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+`;
+
+export const ComparisonMobileActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 `;
