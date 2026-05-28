@@ -670,6 +670,12 @@ export const CodeBtn = styled.button`
   &:hover {
     background: rgba(255, 255, 255, 0.05);
   }
+
+  @media (hover: none) and (pointer: coarse) {
+    &:hover {
+      background: transparent;
+    }
+  }
 `;
 
 // Premium Comparison Table Styles
@@ -886,6 +892,13 @@ export const ActionLink = styled.a`
   &:hover {
     background: #f3f4f6;
     transform: scale(1.05);
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    &:hover {
+      background: white;
+      transform: none;
+    }
   }
 
 `;
