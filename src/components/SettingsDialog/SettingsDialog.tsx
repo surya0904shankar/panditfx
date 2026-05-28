@@ -3,22 +3,6 @@ import styled from 'styled-components';
 import { X, Download, Upload, ShieldAlert } from 'lucide-react';
 import { exportData, importData } from '../../lib/backup';
 
-const theme = {
-    colors: {
-        background: '#000000',
-        surface: 'rgba(18, 18, 18, 0.6)',
-        primary: '#FFFFFF',
-        secondary: '#A1A1AA',
-        danger: '#EF4444',
-        border: 'rgba(255, 255, 255, 0.08)',
-    },
-    radius: {
-        md: '8px',
-        lg: '16px',
-        xl: '24px',
-    },
-    blur: 'backdrop-filter: blur(12px);',
-};
 
 const Overlay = styled.div`
   position: fixed;

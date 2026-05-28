@@ -37,26 +37,63 @@ export const DialogOverlay = styled.div`
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
+  background: rgba(2, 6, 23, 0.58);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000;
+  z-index: 9999;
   padding: 20px;
   animation: ${fadeIn} 0.2s ease-out;
+  pointer-events: auto;
+  isolation: isolate;
 `;
 
 export const Dialog = styled.div`
-  background: rgba(18, 18, 18, 0.85);
-  border: 1px solid ${theme.colors.border};
+  position: relative;
+  z-index: 10000;
+
+  background:
+    linear-gradient(
+      135deg,
+      rgba(24, 24, 27, 0.82),
+      rgba(10, 10, 12, 0.58)
+    );
+
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: ${theme.radius.xl};
   padding: 40px;
   width: 100%;
   max-width: 520px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  ${theme.blur}
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
   animation: ${fadeIn} 0.3s ease-out;
+  pointer-events: auto;
+  overflow: hidden;
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at top left, rgba(255, 255, 255, 0.12), transparent 38%),
+      radial-gradient(circle at bottom right, rgba(56, 189, 248, 0.08), transparent 42%);
+    pointer-events: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), transparent 45%);
+    pointer-events: none;
+  }
 
   @media (max-width: 768px) {
     padding: 24px;
@@ -118,8 +155,8 @@ export const StatusButton = styled.button<{ active: boolean }>`
 export const TextArea = styled.textarea`
   width: 100%;
   padding: 16px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid ${theme.colors.border};
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: ${theme.radius.md};
   color: ${theme.colors.text.primary};
   font-size: 1rem;
@@ -128,11 +165,13 @@ export const TextArea = styled.textarea`
   transition: all 0.2s ease;
   font-family: inherit;
   line-height: 1.6;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 
   &:focus {
     outline: none;
-    border-color: rgba(255, 255, 255, 0.3);
-    background: rgba(0, 0, 0, 0.5);
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
   }
 
   &::placeholder {
@@ -179,18 +218,20 @@ export const UploadButton = styled.label`
   justify-content: center;
   gap: 10px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid ${theme.colors.border};
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: ${theme.radius.md};
   color: ${theme.colors.text.secondary};
   cursor: pointer;
   transition: all 0.2s ease;
   font-weight: 500;
   margin-bottom: 20px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 
   &:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: ${theme.colors.text.secondary};
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.18);
     color: ${theme.colors.text.primary};
   }
 `;

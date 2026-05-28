@@ -58,7 +58,17 @@ const JournalView: React.FC<JournalViewProps> = ({
                                         </span>
                                     </StatusIndicator>
 
-                                    <PostDeleteButton onClick={() => deleteTrade(trade.id)}>
+                                    <PostDeleteButton onClick={() =>{
+                                        // dialog to confirm deletion
+                                        if (window.confirm('Are you sure you want to delete this journal entry? This action cannot be undone.')) {
+                                            deleteTrade(trade.id);
+                                        }
+
+                                    }
+                                          
+                                    }
+                                        
+                                        >
                                         <Trash2 size={16} />
                                         Delete
                                     </PostDeleteButton>
@@ -71,12 +81,7 @@ const JournalView: React.FC<JournalViewProps> = ({
                                                 src={imageUrls[trade.imageId]}
                                                 alt="Trade chart"
                                             />
-                                            <ImageOverlay>
-                                                <div className="zoom-hint">
-                                                    <ZoomIn size={18} />
-                                                    View Full Screen
-                                                </div>
-                                            </ImageOverlay>
+                                            
                                         </ImageSection>
                                     )}
 

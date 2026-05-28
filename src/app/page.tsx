@@ -7,7 +7,6 @@ import JournalView from '../components/Views/JournalView';
 import TradeDialog from '../components/TradeDialog/TradeDialog';
 import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
-import CookieConsent from '../components/CookieConsent';
 import { Trade } from '../types';
 import { saveImageToDB, getImageFromDB, deleteImageFromDB } from '../lib/db';
 import { X } from 'lucide-react';
@@ -251,7 +250,7 @@ export default function Home() {
                         formatDateHeader={formatDateHeader}
                     />
                 ) : null}
-
+ 
                 {showDialog && (
                     <TradeDialog
                         formData={formData}
@@ -287,7 +286,7 @@ export default function Home() {
                 )}
             </Container>
             <Footer />
-            <CookieConsent />
+           
         </AppContainer>
     );
 }

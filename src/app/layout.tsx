@@ -1,4 +1,5 @@
 import React from 'react';
+// @ts-ignore: allow importing global CSS without type declarations
 import './globals.css';
 import StyledComponentsRegistry from '../lib/registry';
 import { Analytics } from "@vercel/analytics/next"
