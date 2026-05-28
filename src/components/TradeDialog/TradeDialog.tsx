@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Save, Upload, TrendingUp, TrendingDown, Calendar as CalendarIcon, Plus } from 'lucide-react';
+import { Save, Upload, TrendingUp, TrendingDown, Calendar as CalendarIcon, Plus, X } from 'lucide-react';
 import {
     DialogOverlay,
     Dialog,
     DialogTitle,
+    CloseIconButton,
     FormGroup,
     Label,
     NotesEditor,
@@ -149,6 +150,9 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     return (
         <DialogOverlay onClick={closeDialog}>
             <Dialog onClick={(e) => e.stopPropagation()}>
+                <CloseIconButton type="button" onClick={closeDialog} aria-label="Close dialog">
+                    <X size={16} />
+                </CloseIconButton>
                 <DialogTitle>{isEditing ? 'Edit Journal Entry' : 'Add Journal Entry'}</DialogTitle>
                 <form onSubmit={handleFormSubmit}>
                     <FormGroup>
@@ -276,13 +280,6 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                     </FormGroup>
 
                     <DialogActions>
-                        <Button
-                            type="button"
-                            className="secondary"
-                            onClick={closeDialog}
-                        >
-                            Cancel
-                        </Button>
                         <Button type="submit" className="primary">
                             <Save size={18} />
                             {isEditing ? 'Update Entry' : 'Save Entry'}

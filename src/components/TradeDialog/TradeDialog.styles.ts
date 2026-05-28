@@ -143,6 +143,29 @@ export const DialogTitle = styled.h2`
   letter-spacing: -0.02em;
 `;
 
+export const CloseIconButton = styled.button`
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: ${theme.colors.text.primary};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+`;
+
 export const FormGroup = styled.div`
   margin-bottom: 24px;
 `;
@@ -356,9 +379,9 @@ export const UploadButton = styled.label`
 `;
 
 export const DialogActions = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
   margin-top: 32px;
 `;
 
