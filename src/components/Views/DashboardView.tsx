@@ -52,9 +52,29 @@ interface Firm {
 }
 
 const DashboardView: React.FC = () => {
-    const handleCopy = (text: string) => {
-        navigator.clipboard.writeText(text);
-        alert(`Copied code: ${text}`);
+    const handleCopy = async (text: string) => {
+        try {
+            if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(text);
+            } else {
+                // fallback for older browsers: use a temporary textarea
+                const el = document.createElement('textarea');
+                el.value = text;
+                // avoid scrolling to bottom
+                el.setAttribute('readonly', '');
+                el.style.position = 'absolute';
+                el.style.left = '-9999px';
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+            }
+            alert(`Copied code: ${text}`);
+        } catch (err) {
+            // graceful fallback: prompt the user with the code so they can copy manually
+            // eslint-disable-next-line no-alert
+            alert(`Could not copy to clipboard. Please copy manually: ${text}`);
+        }
     };
 
     const firms: Firm[] = [
@@ -64,8 +84,8 @@ const DashboardView: React.FC = () => {
             name: 'FundingPips',
             logo: 'https://media.propfirmmatch.com/system/b5filxasbwwrg110uhxvgv4v/675854fe6df8f98dc09b6caf_FundingPips-Logotype.svg',
             rating: 4.3,
-            promo: { discount: '20%', code: 'MATCH' },
-            link: 'https://fundingpips.com'
+            promo: { discount: '20%', code: '05C7A03E' },
+            link: '/thefundingpips'
         },
         {
             rank: 2,
@@ -73,35 +93,27 @@ const DashboardView: React.FC = () => {
             name: 'The5ers',
             logo: 'https://media.propfirmmatch.com/user_2s2hlBXYjq3Z0JvbQ39DazaaarZ/d0tfly4u6umzlf9ti03joqhz/jadjbsw5o3buct9yk1zmcfxu.svg',
             rating: 4.7,
-            promo: { discount: '10%', code: 'MATCH' },
-            link: 'https://the5ers.com'
+            promo: { discount: '10%', code: 'JX4ON2H' },
+            link: '/the5ers'
         },
         {
             rank: 3,
             rankType: 'bronze',
-            name: 'Goat Funded Trader',
+            name: 'XM',
             logo: 'https://media.propfirmmatch.com/user_2s52JelP7NsVT2WTM72aXmiLnJm/k69j70if1eyou2lsfikaphc9/ukleiv6mxkw996z63w878s0g.svg',
             rating: 4.3,
-            promo: { discount: '40%', code: 'G****' },
-            link: 'https://goatfundedtrader.com'
+            promo: { discount: '40%', code: '3HXD4' },
+            link: '/XM'
         },
+        
         {
             rank: 4,
             rankType: 'none',
-            name: 'Alpha Capital',
-            logo: 'https://media.propfirmmatch.com/system/b5filxasbwwrg110uhxvgv4v/675854fe6df8f98dc09b6caf_FundingPips-Logotype.svg', // Placeholder
-            rating: 4.8,
-            promo: { discount: '15%', code: 'MATCH15' },
-            link: 'https://alphacapital.com'
-        },
-        {
-            rank: 5,
-            rankType: 'none',
-            name: 'Alpha Capital',
-            logo: 'https://media.propfirmmatch.com/system/b5filxasbwwrg110uhxvgv4v/675854fe6df8f98dc09b6caf_FundingPips-Logotype.svg', // Placeholder
-            rating: 4.8,
-            promo: { discount: '15%', code: 'MATCH15' },
-            link: 'https://alphacapital.com'
+            name: 'Quotex',
+            logo: 'https://images.seeklogo.com/logo-png/43/1/quotex-io-logo-png_seeklogo-431725.png', // Placeholder
+            rating: 4.4,
+            promo: { discount: '20%', code: 'VPzYwi77sa' },
+            link: '/quotex'
         }
     ];
 
@@ -109,7 +121,7 @@ const DashboardView: React.FC = () => {
         <div style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
                 <Award size={24} color="#3b82f6" />
-                <h2 style={{ color: 'white', margin: 0, fontSize: '1.5rem', fontWeight: 800 }}>Top Prop Firms</h2>
+                <h2 style={{ color: 'white', margin: 0, fontSize: '1.5rem', fontWeight: 800 }}>Top Trading Platforms</h2>
             </div>
             <p style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '32px', fontSize: '0.95rem' }}>Verified partners with exclusive discount codes.</p>
 
@@ -117,7 +129,7 @@ const DashboardView: React.FC = () => {
                 <ComparisonTable style={{ minWidth: 'unset' }}>
                     <ComparisonTableHeader>
                         <tr>
-                            <ComparisonHeaderTh>Prop Firm</ComparisonHeaderTh>
+                            <ComparisonHeaderTh>Platform</ComparisonHeaderTh>
                             <ComparisonHeaderTh>Discount</ComparisonHeaderTh>
                             <ComparisonHeaderTh>Rating</ComparisonHeaderTh>
                             <ComparisonHeaderTh style={{ textAlign: 'center' }}>Action</ComparisonHeaderTh>

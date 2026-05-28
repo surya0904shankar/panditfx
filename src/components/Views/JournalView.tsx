@@ -86,7 +86,7 @@ const JournalView: React.FC<JournalViewProps> = ({
                                     )}
 
                                     {trade.notes && (
-                                        <NotesSection hasImage={!!trade.imageId}>
+                                        <NotesSection $hasImage={!!trade.imageId}>
                                             <NotesHeader>
                                                 <FileText size={16} />
                                                 Trade Notes

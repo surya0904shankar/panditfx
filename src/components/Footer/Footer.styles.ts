@@ -45,3 +45,32 @@ export const FooterQuote = styled.p`
     font-size: 0.82rem;
   }
 `;
+
+export const SocialLinks = styled.div`
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  align-items: center;
+`;
+
+export const SocialIconLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.9);
+  transition: transform 120ms ease, background 120ms ease, color 120ms ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 1);
+  }
+
+  svg {
+    display: block;
+  }
+`;

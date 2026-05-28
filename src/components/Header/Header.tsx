@@ -24,7 +24,7 @@ const Header: React.FC<HeaderProps> = ({ viewMode, setViewMode, openDialog, onOp
     return (
         <HeaderRow>
             <Title onClick={() => setViewMode('table')}>
-                Trading Journal
+                PanditFX
             </Title>
 
             <ControlsContainer>

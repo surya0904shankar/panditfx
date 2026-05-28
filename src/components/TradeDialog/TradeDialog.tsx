@@ -154,7 +154,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                         <StatusToggle>
                             <StatusButton
                                 type="button"
-                                active={formData.status === 'win'}
+                                $active={formData.status === 'win'}
                                 onClick={() => handleInputChange('status', 'win')}
                             >
                                 <TrendingUp size={20} color="#22C55E" />
@@ -162,7 +162,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                             </StatusButton>
                             <StatusButton
                                 type="button"
-                                active={formData.status === 'loss'}
+                                $active={formData.status === 'loss'}
                                 onClick={() => handleInputChange('status', 'loss')}
                             >
                                 <TrendingDown size={20} color="#EF4444" />
@@ -170,7 +170,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                             </StatusButton>
                             <StatusButton
                                 type="button"
-                                active={formData.status === 'none'}
+                                $active={formData.status === 'none'}
                                 onClick={() => handleInputChange('status', 'none')}
                             >
                                 <CalendarIcon size={20} color="#A1A1AA" />

@@ -295,9 +295,9 @@ export const ImageOverlay = styled.div`
   }
 `;
 
-export const NotesSection = styled.div<{ hasImage: boolean }>`
+export const NotesSection = styled.div<{ $hasImage: boolean }>`
   margin-top: 8px;
-  ${props => !props.hasImage && `
+  ${props => !props.$hasImage && `
     margin-top: 0;
   `}
 `;

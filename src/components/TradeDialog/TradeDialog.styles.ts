@@ -48,10 +48,13 @@ export const DialogOverlay = styled.div`
   animation: ${fadeIn} 0.2s ease-out;
   pointer-events: auto;
   isolation: isolate;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 
   @media (max-width: 768px) {
     align-items: flex-start;
-    padding: 12px;
+    padding: 12px 12px 24px;
   }
 `;
 
@@ -83,6 +86,7 @@ export const Dialog = styled.div`
   overflow-y: auto;
   isolation: isolate;
   max-height: calc(100vh - 40px);
+  -webkit-overflow-scrolling: touch;
 
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.14) rgba(255, 255, 255, 0.03);
@@ -124,9 +128,9 @@ export const Dialog = styled.div`
   }
 
   @media (max-width: 768px) {
-    padding: 20px;
+    padding: 20px 20px 28px;
     max-width: 100%;
-    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
   }
 `;
 
@@ -244,12 +248,12 @@ export const StatusToggle = styled.div`
   margin-bottom: 32px;
 `;
 
-export const StatusButton = styled.button<{ active: boolean }>`
+export const StatusButton = styled.button<{ $active: boolean }>`
   padding: 16px;
-  border: 1px solid ${props => props.active ? 'rgba(255,255,255,0.2)' : theme.colors.border};
+  border: 1px solid ${props => props.$active ? 'rgba(255,255,255,0.2)' : theme.colors.border};
   border-radius: ${theme.radius.md};
-  background: ${props => props.active ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.02)'};
-  color: ${props => props.active ? theme.colors.text.primary : theme.colors.text.secondary};
+  background: ${props => props.$active ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.02)'};
+  color: ${props => props.$active ? theme.colors.text.primary : theme.colors.text.secondary};
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -262,8 +266,8 @@ export const StatusButton = styled.button<{ active: boolean }>`
   ${theme.blur}
 
   &:hover {
-    background: ${props => props.active ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)'};
-    border-color: ${props => props.active ? 'rgba(255,255,255,0.3)' : theme.colors.borderHover};
+    background: ${props => props.$active ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)'};
+    border-color: ${props => props.$active ? 'rgba(255,255,255,0.3)' : theme.colors.borderHover};
   }
 `;
 

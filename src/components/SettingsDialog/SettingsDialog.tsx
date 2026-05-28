@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import styled from 'styled-components';
-import { X, Download, Upload, ShieldAlert } from 'lucide-react';
+import { X, Download, Upload, ShieldAlert, Check } from 'lucide-react';
 import { exportData, importData } from '../../lib/backup';
 
 
@@ -243,31 +243,30 @@ const ThemeGrid = styled.div`
   margin-bottom: 26px;
 `;
 
-const ThemeButton = styled.button<{ $bg: string; $active: boolean }>`
+const ThemeButton = styled.button<{ $bg: string; $active: boolean; $accent?: string }>`
   aspect-ratio: 1;
 
   border-radius: 14px;
 
   background: ${props => props.$bg};
 
-  border: 2px solid
-    ${props =>
-        props.$active
-            ? 'rgba(255,255,255,0.95)'
-            : 'rgba(255,255,255,0.05)'};
+  border: 2px solid ${props => props.$active ? (props.$accent ?? 'rgba(255,255,255,0.95)') : 'rgba(255,255,255,0.05)'};
 
   cursor: pointer;
 
   transition: all 0.22s ease;
 
-  box-shadow:
-    ${props =>
-        props.$active
-            ? '0 0 0 4px rgba(255,255,255,0.08)'
-            : 'none'};
+  box-shadow: ${props => props.$active ? `0 0 0 6px ${props.$accent ? props.$accent + '33' : 'rgba(255,255,255,0.08)'}` : 'none'};
+
+  color: ${props => (props.$active ? (props.$accent ?? 'white') : 'transparent')};
 
   &:hover {
     transform: translateY(-3px) scale(1.03);
+  }
+
+  svg {
+    display: block;
+    margin: 0;
   }
 `;
 
@@ -282,11 +281,11 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const themes = [
-        { id: 'aurora', name: 'Aurora Ultra', bg: 'linear-gradient(135deg, #4f46e5 0%, #c026d3 100%)' },
-        { id: 'cyber', name: 'Cyber Neon', bg: 'linear-gradient(135deg, #06b6d4 0%, #ec4899 100%)' },
-        { id: 'gold', name: 'Elite Gold', bg: 'linear-gradient(135deg, #d4a373 0%, #a57c00 100%)' },
-        { id: 'ocean', name: 'Deep Ocean', bg: 'linear-gradient(135deg, #00b4d8 0%, #023e8a 100%)' },
-        { id: 'obsidian', name: 'Obsidian', bg: '#000000' }
+      { id: 'aurora', name: 'Aurora Ultra', bg: 'linear-gradient(135deg, #4f46e5 0%, #c026d3 100%)' },
+      { id: 'cyber', name: 'Cyber Neon', bg: 'linear-gradient(135deg, #06d48f 0%, #48ec61 100%)' },
+      { id: 'gold', name: 'Elite Gold', bg: 'linear-gradient(135deg, #d4a373 0%, #a57c00 100%)' },
+      { id: 'ocean', name: 'Deep Ocean', bg: 'linear-gradient(135deg, #00b4d8 0%, #023e8a 100%)' },
+      { id: 'obsidian', name: 'Obsidian', bg: '#000000' }
     ];
 
     const handleBackup = async () => {
@@ -319,6 +318,19 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored
         e.target.value = '';
     };
 
+    // helper: determine whether accent can be used directly for the icon,
+    // fall back to white for very-dark accents (near black)
+    const accentIconColor = (hex?: string) => {
+      if (!hex) return '#ffffff';
+      const raw = hex.replace('#', '');
+      const r = parseInt(raw.length === 3 ? raw[0] + raw[0] : raw.substring(0, 2), 16);
+      const g = parseInt(raw.length === 3 ? raw[1] + raw[1] : raw.substring(2, 4), 16);
+      const b = parseInt(raw.length === 3 ? raw[2] + raw[2] : raw.substring(4, 6), 16);
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      // if accent is almost black, use white for visibility; otherwise use accent
+      return lum < 0.07 ? '#ffffff' : `#${raw}`;
+    };
+
     return (
         <Overlay onClick={(e) => e.target === e.currentTarget && onClose()}>
             <Dialog>
@@ -328,15 +340,44 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ onClose, onDataRestored
 
                 <SectionTitle>Appearance</SectionTitle>
                 <ThemeGrid>
-                    {themes.map(t => (
+                    {themes.map(t => {
+                      // parse hex colors from bg (gradient) and pick the last stop as accent
+                      const matches = (t.bg || '').match(/#([0-9a-fA-F]{3,6})/g) || [];
+                      const accentRaw = matches.length ? matches[matches.length - 1].replace('#', '') : undefined;
+                      const accent = accentRaw ? `#${accentRaw}` : undefined;
+
+                      // compute luminance to decide whether to add a light outline for visibility
+                      const lum = accentRaw
+                        ? (() => {
+                            const raw = accentRaw;
+                            const r = parseInt(raw.length === 3 ? raw[0] + raw[0] : raw.substring(0, 2), 16);
+                            const g = parseInt(raw.length === 3 ? raw[1] + raw[1] : raw.substring(2, 4), 16);
+                            const b = parseInt(raw.length === 3 ? raw[2] + raw[2] : raw.substring(4, 6), 16);
+                            return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+                          })()
+                        : 0;
+
+                      const needsOutline = lum < 0.25; // very dark accent needs a white outline
+
+                      return (
                         <ThemeButton
-                            key={t.id}
-                            $bg={t.bg}
-                            $active={currentTheme === t.id}
-                            onClick={() => onThemeChange(t.id)}
-                            title={t.name}
-                        />
-                    ))}
+                          key={t.id}
+                          $bg={t.bg}
+                          $active={currentTheme === t.id}
+                          $accent={accent}
+                          onClick={() => onThemeChange(t.id)}
+                          title={t.name}
+                        >
+                          {currentTheme === t.id && (
+                            <Check
+                              size={18}
+                              color={accent ?? '#ffffff'}
+                              style={needsOutline ? { filter: 'drop-shadow(0 0 4px rgba(255,255,255,0.9))' } : undefined}
+                            />
+                          )}
+                        </ThemeButton>
+                      );
+                    })}
                 </ThemeGrid>
 
                 <SectionTitle>Data Management</SectionTitle>
