@@ -196,6 +196,55 @@ export const PostsContainer = styled.div`
   margin-bottom: 60px;
 `;
 
+export const JournalToolbar = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+`;
+
+export const ViewSwitch = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid ${theme.colors.border};
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(10px);
+`;
+
+export const ViewSwitchButton = styled.button<{ $active: boolean }>`
+  border: 1px solid ${props => props.$active ? 'rgba(255,255,255,0.22)' : 'transparent'};
+  background: ${props => props.$active ? 'rgba(255,255,255,0.16)' : 'transparent'};
+  color: ${props => props.$active ? theme.colors.text.primary : theme.colors.text.secondary};
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    color: ${theme.colors.text.primary};
+    background: ${props => props.$active ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)'};
+  }
+`;
+
+export const JournalPostsContainer = styled(PostsContainer)<{ $grid: boolean }>`
+  grid-template-columns: ${props => props.$grid ? 'repeat(2, minmax(0, 1fr))' : '1fr'};
+  gap: ${props => props.$grid ? '22px' : '32px'};
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
 export const PostCard = styled.div`
   background: rgba(18, 18, 18, 0.6);
   border-radius: ${theme.radius.xl};
@@ -344,6 +393,32 @@ export const PostDeleteButton = styled.button`
   &:hover {
     background: rgba(239, 68, 68, 0.1);
     color: ${theme.colors.danger};
+  }
+`;
+
+export const PostActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+`;
+
+export const PostEditButton = styled.button`
+  background: transparent;
+  color: ${theme.colors.text.tertiary};
+  border: none;
+  padding: 8px 12px;
+  border-radius: ${theme.radius.sm};
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  font-size: 0.85rem;
+
+  &:hover {
+    background: rgba(59, 130, 246, 0.12);
+    color: #93c5fd;
   }
 `;
 

@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Trade } from '@/types';
-import { Trash2, ZoomIn, FileText, Zap } from 'lucide-react';
+import { Trash2, ZoomIn, FileText, Zap, Pencil } from 'lucide-react';
 import {
-    PostsContainer,
+    JournalPostsContainer,
     PostCard,
     PostHeader,
     StatusIndicator,
@@ -13,13 +13,19 @@ import {
     NotesSection,
     NotesHeader,
     NotesContent,
-    PostDeleteButton
+    PostDeleteButton,
+    PostEditButton,
+    PostActions,
+    JournalToolbar,
+    ViewSwitch,
+    ViewSwitchButton,
 } from './View.styles';
 
 interface JournalViewProps {
     journalTradesByDate: { date: string; trades: Trade[] }[];
     imageUrls: Record<string, string>;
     deleteTrade: (id: string) => void;
+    onEditTrade: (id: string) => void;
     handleImageClick: (tradeId: string) => void;
     handleReloadImage?: (tradeId: string) => void;
     handleRemoveImage?: (tradeId: string) => void;
@@ -30,13 +36,37 @@ const JournalView: React.FC<JournalViewProps> = ({
     journalTradesByDate,
     imageUrls,
     deleteTrade,
+    onEditTrade,
     handleImageClick,
     handleReloadImage,
     handleRemoveImage,
     formatDateHeader
 }) => {
+    const [journalLayout, setJournalLayout] = useState<'list' | 'grid'>('list');
+
     return (
-        <div style={{ width: '100%', maxWidth: '800px', margin: '0 auto' }}>
+        <div style={{ width: '100%', maxWidth: journalLayout === 'grid' ? '1120px' : '800px', margin: '0 auto' }}>
+            {journalTradesByDate.length > 0 && (
+                <JournalToolbar>
+                    <ViewSwitch>
+                        <ViewSwitchButton
+                            type="button"
+                            $active={journalLayout === 'list'}
+                            onClick={() => setJournalLayout('list')}
+                        >
+                            List
+                        </ViewSwitchButton>
+                        <ViewSwitchButton
+                            type="button"
+                            $active={journalLayout === 'grid'}
+                            onClick={() => setJournalLayout('grid')}
+                        >
+                            Grid
+                        </ViewSwitchButton>
+                    </ViewSwitch>
+                </JournalToolbar>
+            )}
+
             {journalTradesByDate.map((day) => (
                 <div key={day.date} style={{ marginBottom: '60px' }}>
                     <h3 style={{
@@ -50,7 +80,7 @@ const JournalView: React.FC<JournalViewProps> = ({
                         {formatDateHeader(day.date)}
                     </h3>
 
-                    <PostsContainer>
+                    <JournalPostsContainer $grid={journalLayout === 'grid'}>
                         {day.trades.map((trade) => (
                             <PostCard key={trade.id}>
                                 <PostHeader>
@@ -62,20 +92,27 @@ const JournalView: React.FC<JournalViewProps> = ({
                                         </span>
                                     </StatusIndicator>
 
-                                    <PostDeleteButton onClick={() =>{
-                                        // dialog to confirm deletion
-                                        if (window.confirm('Are you sure you want to delete this journal entry? This action cannot be undone.')) {
-                                            deleteTrade(trade.id);
-                                        }
+                                    <PostActions>
+                                        <PostEditButton onClick={() => onEditTrade(trade.id)}>
+                                            <Pencil size={16} />
+                                            Edit
+                                        </PostEditButton>
 
-                                    }
-                                          
-                                    }
-                                        
-                                        >
-                                        <Trash2 size={16} />
-                                        Delete
-                                    </PostDeleteButton>
+                                        <PostDeleteButton onClick={() =>{
+                                            // dialog to confirm deletion
+                                            if (window.confirm('Are you sure you want to delete this journal entry? This action cannot be undone.')) {
+                                                deleteTrade(trade.id);
+                                            }
+
+                                        }
+                                              
+                                        }
+                                            
+                                            >
+                                            <Trash2 size={16} />
+                                            Delete
+                                        </PostDeleteButton>
+                                    </PostActions>
                                 </PostHeader>
 
                                 <PostContent>
@@ -122,7 +159,7 @@ const JournalView: React.FC<JournalViewProps> = ({
                                 </PostContent>
                             </PostCard>
                         ))}
-                    </PostsContainer>
+                    </JournalPostsContainer>
                 </div>
             ))}
 

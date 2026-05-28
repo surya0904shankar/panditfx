@@ -36,6 +36,7 @@ interface TradeDialogProps {
     handleFormSubmit: (e: React.FormEvent) => void;
     closeDialog: () => void;
     setSelectedFile: (file: File | null) => void;
+    isEditing?: boolean;
 }
 
 const TEMPLATE_STORAGE_KEY = 'tradeNoteTemplates';
@@ -85,6 +86,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     handleFormSubmit,
     closeDialog,
     setSelectedFile,
+    isEditing = false,
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [templates, setTemplates] = useState<NoteTemplate[]>(() => {
@@ -147,7 +149,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     return (
         <DialogOverlay onClick={closeDialog}>
             <Dialog onClick={(e) => e.stopPropagation()}>
-                <DialogTitle>Add Journal Entry</DialogTitle>
+                <DialogTitle>{isEditing ? 'Edit Journal Entry' : 'Add Journal Entry'}</DialogTitle>
                 <form onSubmit={handleFormSubmit}>
                     <FormGroup>
                         <Label>Trade Status</Label>
@@ -283,7 +285,7 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                         </Button>
                         <Button type="submit" className="primary">
                             <Save size={18} />
-                            Save Entry
+                            {isEditing ? 'Update Entry' : 'Save Entry'}
                         </Button>
                     </DialogActions>
                 </form>

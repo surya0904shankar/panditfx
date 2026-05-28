@@ -153,7 +153,7 @@ export const AddJournalButton = styled.button`
   justify-content: center;
   gap: 8px;
 
-  padding: 11px 18px;
+  padding: 10px 16px;
 
   border: none;
   border-radius: ${theme.radius.lg};

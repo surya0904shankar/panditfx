@@ -22,6 +22,7 @@ export default function Home() {
     const [trades, setTrades] = useState<Trade[]>([]);
     const [viewMode, setViewMode] = useState<ViewMode>('table');
     const [showDialog, setShowDialog] = useState(false);
+    const [editingTradeId, setEditingTradeId] = useState<string | null>(null);
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
     const [fullScreenIndex, setFullScreenIndex] = useState<number | null>(null);
     const [notesExpanded, setNotesExpanded] = useState(true);
@@ -101,11 +102,28 @@ export default function Home() {
     const openDialog = () => {
         setFormData({ status: 'none', image: '', notes: '' });
         setSelectedFile(null);
+        setEditingTradeId(null);
+        setShowDialog(true);
+    };
+
+    const openEditDialog = (tradeId: string) => {
+        const trade = trades.find(t => t.id === tradeId);
+        if (!trade) return;
+
+        const existingImageUrl = trade.imageId ? (imageUrls[trade.imageId] || '') : '';
+        setFormData({
+            status: trade.status,
+            image: existingImageUrl,
+            notes: trade.notes,
+        });
+        setSelectedFile(null);
+        setEditingTradeId(tradeId);
         setShowDialog(true);
     };
 
     const closeDialog = () => {
         setShowDialog(false);
+        setEditingTradeId(null);
         if (formData.image && formData.image.startsWith('blob:')) {
             URL.revokeObjectURL(formData.image);
         }
@@ -126,6 +144,69 @@ export default function Home() {
 
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (editingTradeId) {
+            const tradeToEdit = trades.find(trade => trade.id === editingTradeId);
+            if (!tradeToEdit) {
+                closeDialog();
+                return;
+            }
+
+            let nextImageId = tradeToEdit.imageId;
+
+            // If user selected a new file, replace existing file in DB (or create a new image id)
+            if (selectedFile) {
+                if (!nextImageId) nextImageId = `img_${editingTradeId}`;
+                try {
+                    await saveImageToDB(nextImageId, selectedFile);
+                    const newUrl = URL.createObjectURL(selectedFile);
+                    setImageUrls(prev => {
+                        const previousUrl = prev[nextImageId!];
+                        if (previousUrl && previousUrl.startsWith('blob:')) {
+                            URL.revokeObjectURL(previousUrl);
+                        }
+                        return { ...prev, [nextImageId!]: newUrl };
+                    });
+                } catch (error) {
+                    console.error('Error updating image in DB:', error);
+                    alert('Error updating image. Please try again.');
+                    return;
+                }
+            }
+
+            // If image was cleared in dialog and no new file is selected, remove old image
+            if (!formData.image && !selectedFile && tradeToEdit.imageId) {
+                try {
+                    await deleteImageFromDB(tradeToEdit.imageId);
+                } catch (error) {
+                    console.error('Error deleting old image from DB:', error);
+                }
+                setImageUrls(prev => {
+                    const copy = { ...prev };
+                    const oldUrl = copy[tradeToEdit.imageId!];
+                    if (oldUrl && oldUrl.startsWith('blob:')) {
+                        URL.revokeObjectURL(oldUrl);
+                    }
+                    delete copy[tradeToEdit.imageId!];
+                    return copy;
+                });
+                nextImageId = null;
+            }
+
+            setTrades(prev => prev.map(trade =>
+                trade.id === editingTradeId
+                    ? {
+                        ...trade,
+                        status: formData.status,
+                        notes: formData.notes,
+                        imageId: nextImageId,
+                      }
+                    : trade,
+            ));
+
+            closeDialog();
+            return;
+        }
+
         const today = new Date().toISOString().split('T')[0];
 
         if (formData.status !== 'none') {
@@ -369,6 +450,7 @@ export default function Home() {
                         journalTradesByDate={journalTradesByDate}
                         imageUrls={imageUrls}
                         deleteTrade={deleteTrade}
+                        onEditTrade={openEditDialog}
                         handleImageClick={openFullScreenById}
                         handleReloadImage={reloadImage}
                         handleRemoveImage={removeImageFromTrade}
@@ -384,6 +466,7 @@ export default function Home() {
                         handleFormSubmit={handleFormSubmit}
                         closeDialog={closeDialog}
                         setSelectedFile={setSelectedFile}
+                        isEditing={Boolean(editingTradeId)}
                     />
                 )}
 

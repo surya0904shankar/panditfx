@@ -40,7 +40,7 @@ const Header: React.FC<HeaderProps> = ({ viewMode, setViewMode, openDialog, onOp
 
                 <AddJournalButton onClick={openDialog}>
                     <Plus size={20} />
-                    <span>Add Entry</span>
+                    
                 </AddJournalButton>
 
                 <SettingsButton onClick={onOpenSettings} title="Settings & Backup">
