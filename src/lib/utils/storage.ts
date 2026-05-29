@@ -1,10 +1,15 @@
 export const getJSON = <T = unknown>(key: string): T | null => {
     if (typeof window === 'undefined') return null;
+    const v = localStorage.getItem(key);
+    if (!v) return null;
+
     try {
-        const v = localStorage.getItem(key);
-        if (!v) return null;
         return JSON.parse(v) as T;
     } catch (err) {
+        // Backward compatibility: older versions may have stored string values as raw text.
+        if (key === APP_THEME_KEY || key === VIEW_MODE_KEY || key === JOURNAL_LAYOUT_KEY) {
+            return v as T;
+        }
         console.error('getJSON parse error', key, err);
         return null;
     }
@@ -23,5 +28,7 @@ export const TEMPLATE_STORAGE_KEY = 'tradeNoteTemplates';
 export const TRADING_JOURNAL_KEY = 'tradingJournal';
 export const TRADING_PNL_KEY = 'tradingPnL';
 export const APP_THEME_KEY = 'appTheme';
+export const JOURNAL_LAYOUT_KEY = 'journalLayout';
+export const VIEW_MODE_KEY = 'viewMode';
 
 export default { getJSON, setJSON };

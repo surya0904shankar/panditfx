@@ -1,5 +1,5 @@
-import React from 'react';
-import { Copy, ExternalLink, Star, Award } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Copy, Star, Award, X, ArrowLeft, ChevronDown, Heart, MessageSquare, ShoppingCart } from 'lucide-react';
 import {
     ComparisonTableWrapper,
     ComparisonTable,
@@ -48,11 +48,35 @@ interface Firm {
     name: string;
     logo: string;
     rating: number;
+    reviewCount: number;
+    ceo: string;
+    country: string;
+    dateCreated: string;
+    yearsInOperation: number;
+    overview: string;
+    instruments: string[];
+    leverage: Array<{ asset: string; value: string }>;
+    consistencyRules: string[];
     promo: { discount: string; code: string };
     link: string;
+    rules: string[];
 }
 
 const DashboardView: React.FC = () => {
+    const [selectedFirm, setSelectedFirm] = useState<Firm | null>(null);
+    const [activeTab, setActiveTab] = useState<'overview' | 'rules' | 'leverage'>('overview');
+
+    useEffect(() => {
+        if (!selectedFirm) return;
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setSelectedFirm(null);
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [selectedFirm]);
+
     const handleCopy = async (text: string) => {
         try {
             await writeText(text);
@@ -70,8 +94,32 @@ const DashboardView: React.FC = () => {
             name: 'FundingPips',
             logo: 'https://media.propfirmmatch.com/system/b5filxasbwwrg110uhxvgv4v/675854fe6df8f98dc09b6caf_FundingPips-Logotype.svg',
             rating: 4.3,
+            reviewCount: 1078,
+            ceo: 'Khaled Ayesh',
+            country: 'AE',
+            dateCreated: 'Nov 2022',
+            yearsInOperation: 3,
+            overview: 'FundingPips is a modern prop platform with instant and challenge-style accounts, broad instrument support, and active payout cycles.',
+            instruments: ['FX', 'Metals', 'Indices', 'Energy', 'Crypto'],
+            leverage: [
+                { asset: 'FX', value: '1:100' },
+                { asset: 'Metals', value: '1:50' },
+                { asset: 'Indices', value: '1:50' },
+                { asset: 'Energy', value: '1:50' },
+                { asset: 'Crypto', value: '1:2' },
+            ],
+            consistencyRules: [
+                'One-day gains should stay within consistency thresholds for payout eligibility.',
+                'Avoid oversized risk spikes relative to prior trading behavior.',
+                'Maintain stable execution quality and rule-compliant trade management.',
+            ],
             promo: { discount: '20%', code: '05C7A03E' },
-            link: '/thefundingpips'
+            link: '/thefundingpips',
+            rules: [
+                'Complete the challenge in the allowed trading period.',
+                'Respect maximum daily loss and overall drawdown limits.',
+                'Use consistent risk and avoid prohibited high-frequency abuse.'
+            ]
         },
         {
             rank: 2,
@@ -79,8 +127,30 @@ const DashboardView: React.FC = () => {
             name: 'The5ers',
             logo: 'https://media.propfirmmatch.com/user_2s2hlBXYjq3Z0JvbQ39DazaaarZ/d0tfly4u6umzlf9ti03joqhz/jadjbsw5o3buct9yk1zmcfxu.svg',
             rating: 4.7,
+            reviewCount: 842,
+            ceo: 'Gil Ben Hur',
+            country: 'IL',
+            dateCreated: '2016',
+            yearsInOperation: 10,
+            overview: 'The5ers is focused on long-term funded trading with progressive scaling models and strict risk discipline.',
+            instruments: ['FX', 'Metals', 'Indices'],
+            leverage: [
+                { asset: 'FX', value: '1:100' },
+                { asset: 'Metals', value: '1:50' },
+                { asset: 'Indices', value: '1:20' },
+            ],
+            consistencyRules: [
+                'Risk should remain proportional to account stage and target profile.',
+                'No strategy behavior considered execution-abusive by platform terms.',
+                'Payout requests must meet minimum activity and consistency conditions.',
+            ],
             promo: { discount: '10%', code: 'JX4ON2H' },
-            link: '/the5ers'
+            link: '/the5ers',
+            rules: [
+                'Follow account size-specific lot and leverage limits.',
+                'No account sharing or copy-trading from restricted sources.',
+                'Hold positions responsibly over news events per policy.'
+            ]
         },
         {
             rank: 3,
@@ -88,8 +158,32 @@ const DashboardView: React.FC = () => {
             name: 'XM',
             logo: 'https://media.propfirmmatch.com/user_2s52JelP7NsVT2WTM72aXmiLnJm/k69j70if1eyou2lsfikaphc9/ukleiv6mxkw996z63w878s0g.svg',
             rating: 4.3,
+            reviewCount: 560,
+            ceo: 'Trading Operations Team',
+            country: 'CY',
+            dateCreated: '2009',
+            yearsInOperation: 17,
+            overview: 'XM offers broad market access, established infrastructure, and account models suited to discretionary and systematic traders.',
+            instruments: ['FX', 'Metals', 'Indices', 'Commodities', 'Crypto CFDs'],
+            leverage: [
+                { asset: 'FX', value: '1:1000' },
+                { asset: 'Metals', value: '1:100' },
+                { asset: 'Indices', value: '1:100' },
+                { asset: 'Commodities', value: '1:50' },
+                { asset: 'Crypto CFDs', value: '1:5' },
+            ],
+            consistencyRules: [
+                'Margin exposure should remain under account risk controls.',
+                'Strategy changes should be gradual and documented in your journal.',
+                'Avoid event-driven overleveraging around major macro releases.',
+            ],
             promo: { discount: '40%', code: '3HXD4' },
-            link: '/XM'
+            link: '/XM',
+            rules: [
+                'Trade only instruments available under your account type.',
+                'Keep margin usage under control to avoid forced liquidation.',
+                'Verify spread and session conditions before high-impact entries.'
+            ]
         },
         
         {
@@ -98,8 +192,31 @@ const DashboardView: React.FC = () => {
             name: 'Quotex',
             logo: 'https://images.seeklogo.com/logo-png/43/1/quotex-io-logo-png_seeklogo-431725.png', // Placeholder
             rating: 4.4,
+            reviewCount: 420,
+            ceo: 'Platform Team',
+            country: 'SC',
+            dateCreated: '2019',
+            yearsInOperation: 7,
+            overview: 'Quotex focuses on streamlined interface execution and fast-paced option-style participation.',
+            instruments: ['FX Options', 'Crypto Options', 'Commodities', 'Indices'],
+            leverage: [
+                { asset: 'FX Options', value: 'N/A' },
+                { asset: 'Crypto Options', value: 'N/A' },
+                { asset: 'Commodities', value: 'N/A' },
+                { asset: 'Indices', value: 'N/A' },
+            ],
+            consistencyRules: [
+                'Preserve consistent position sizing across sessions.',
+                'Avoid repeated over-concentration in one market direction.',
+                'Use predefined session loss caps to control downside.',
+            ],
             promo: { discount: '20%', code: 'VPzYwi77sa' },
-            link: '/quotex'
+            link: '/quotex',
+            rules: [
+                'Use only approved regions and account verification details.',
+                'Review payout percentages before placing option positions.',
+                'Avoid overexposure by limiting consecutive same-direction entries.'
+            ]
         }
     ];
 
@@ -136,7 +253,26 @@ const DashboardView: React.FC = () => {
                                             <FirmLogoContainer style={{ width: '36px', height: '36px' }}>
                                                 <img src={firm.logo} alt={firm.name} />
                                             </FirmLogoContainer>
-                                            <div style={{ fontWeight: 700, color: 'white', fontSize: '0.95rem' }}>{firm.name}</div>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedFirm(firm);
+                                                    setActiveTab('overview');
+                                                }}
+                                                style={{
+                                                    fontWeight: 700,
+                                                    color: 'white',
+                                                    fontSize: '0.95rem',
+                                                    background: 'transparent',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    padding: 0,
+                                                    textAlign: 'left',
+                                                }}
+                                                title={`View ${firm.name} rules`}
+                                            >
+                                                {firm.name}
+                                            </button>
                                         </div>
                                     </FirmCell>
                                 </ComparisonTableTd>
@@ -186,7 +322,27 @@ const DashboardView: React.FC = () => {
                                         <img src={firm.logo} alt={firm.name} />
                                     </FirmLogoContainer>
                                     <div>
-                                        <div style={{ fontWeight: 800, color: 'white', fontSize: '0.95rem', lineHeight: 1.1 }}>{firm.name}</div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedFirm(firm);
+                                                setActiveTab('overview');
+                                            }}
+                                            style={{
+                                                fontWeight: 800,
+                                                color: 'white',
+                                                fontSize: '0.95rem',
+                                                lineHeight: 1.1,
+                                                background: 'transparent',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                padding: 0,
+                                                textAlign: 'left',
+                                            }}
+                                            title={`View ${firm.name} rules`}
+                                        >
+                                            {firm.name}
+                                        </button>
                                         <div style={{ marginTop: '4px', fontSize: '0.74rem', color: 'rgba(255,255,255,0.45)' }}>Top ranked prop firm</div>
                                     </div>
                                 </div>
@@ -223,6 +379,308 @@ const DashboardView: React.FC = () => {
                     </ComparisonMobileCard>
                 ))}
             </ComparisonMobileList>
+
+            {selectedFirm && (
+                <div
+                    onClick={() => setSelectedFirm(null)}
+                    role="presentation"
+                    style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 1200,
+                        background: 'rgba(6, 10, 20, 0.85)',
+                        backdropFilter: 'blur(8px)',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'center',
+                        padding: '24px 14px',
+                        overflowY: 'auto',
+                    }}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`${selectedFirm.name} rules`}
+                        style={{
+                            width: '100%',
+                            maxWidth: '1100px',
+                            borderRadius: '26px',
+                            border: '1px solid rgba(255,255,255,0.1)',
+                            background: 'radial-gradient(circle at top left, rgba(57, 80, 160, 0.22), rgba(16, 18, 28, 0.95) 40%), #0b0f1c',
+                            boxShadow: '0 30px 80px rgba(0,0,0,0.55)',
+                            padding: '18px',
+                        }}
+                    >
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '14px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedFirm(null)}
+                                    style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        borderRadius: '999px',
+                                        border: '1px solid rgba(255,255,255,0.22)',
+                                        background: 'rgba(255,255,255,0.05)',
+                                        color: 'white',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                    aria-label="Back"
+                                >
+                                    <ArrowLeft size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        borderRadius: '999px',
+                                        border: '1px solid rgba(255,255,255,0.2)',
+                                        background: 'rgba(6,10,20,0.45)',
+                                        color: 'white',
+                                        padding: '8px 12px',
+                                        fontSize: '0.9rem',
+                                        cursor: 'default',
+                                    }}
+                                >
+                                    <FirmLogoContainer style={{ width: '26px', height: '26px', borderRadius: '999px', padding: '3px' }}>
+                                        <img src={selectedFirm.logo} alt={selectedFirm.name} />
+                                    </FirmLogoContainer>
+                                    {selectedFirm.name}
+                                    <ChevronDown size={14} color="rgba(255,255,255,0.6)" />
+                                </button>
+                                <button
+                                    type="button"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        borderRadius: '999px',
+                                        border: '1px solid rgba(255,255,255,0.16)',
+                                        background: 'rgba(255,255,255,0.04)',
+                                        color: 'rgba(255,255,255,0.9)',
+                                        padding: '8px 12px',
+                                        fontSize: '0.8rem',
+                                    }}
+                                >
+                                    <Heart size={14} /> Set as Favorite
+                                </button>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <button
+                                    type="button"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        borderRadius: '999px',
+                                        border: '1px solid rgba(255,255,255,0.2)',
+                                        background: 'rgba(255,255,255,0.05)',
+                                        color: 'white',
+                                        padding: '9px 14px',
+                                        fontSize: '0.84rem',
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    <MessageSquare size={14} /> Leave a Review
+                                </button>
+                                <ActionLink href={selectedFirm.link} target="_blank" rel="noopener noreferrer" style={{ padding: '10px 18px', fontSize: '0.84rem' }}>
+                                    <ShoppingCart size={14} /> Buy
+                                </ActionLink>
+                            </div>
+                        </div>
+
+                        <div style={{ border: '1px solid rgba(255,255,255,0.08)', borderRadius: '18px', padding: '16px', background: 'rgba(11, 16, 28, 0.72)' }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '16px' }}>
+                                <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', flex: '1 1 420px' }}>
+                                    <FirmLogoContainer style={{ width: '92px', height: '92px', borderRadius: '14px', padding: '10px' }}>
+                                        <img src={selectedFirm.logo} alt={selectedFirm.name} />
+                                    </FirmLogoContainer>
+                                    <div style={{ minWidth: 0 }}>
+                                        <h3 style={{ margin: 0, color: 'white', fontSize: '1.7rem', fontWeight: 800 }}>{selectedFirm.name}</h3>
+                                        <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                            <span style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.14)', color: 'rgba(255,255,255,0.82)', fontSize: '0.76rem' }}>CEO: {selectedFirm.ceo}</span>
+                                            <span style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.14)', color: 'rgba(255,255,255,0.82)', fontSize: '0.76rem' }}>Country: {selectedFirm.country}</span>
+                                            <span style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.14)', color: 'rgba(255,255,255,0.82)', fontSize: '0.76rem' }}>Date Created: {selectedFirm.dateCreated}</span>
+                                            <span style={{ padding: '4px 10px', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.14)', color: 'rgba(255,255,255,0.82)', fontSize: '0.76rem' }}>Years: {selectedFirm.yearsInOperation}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style={{ minWidth: '190px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                                    <p style={{ margin: 0, color: 'white', fontSize: '2.2rem', fontWeight: 700 }}>{selectedFirm.rating.toFixed(1)}</p>
+                                    <div style={{ display: 'flex', gap: '2px', marginTop: '2px' }}>
+                                        {[...Array(5)].map((_, i) => (
+                                            <Star key={i} size={13} fill={i < Math.floor(selectedFirm.rating) ? '#fbbf24' : 'transparent'} color={i < Math.floor(selectedFirm.rating) ? '#fbbf24' : 'rgba(255,255,255,0.16)'} />
+                                        ))}
+                                    </div>
+                                    <p style={{ margin: '6px 0 0', fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)' }}>{selectedFirm.reviewCount} total reviews</p>
+                                </div>
+                            </div>
+
+                            <div style={{ marginTop: '14px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '14px', padding: '12px', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(255,255,255,0.03)' }}>
+                                <p style={{ margin: 0, color: 'rgba(255,255,255,0.9)', fontSize: '0.86rem' }}>{selectedFirm.promo.discount} off all accounts - first order only</p>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopy(selectedFirm.promo.code)}
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        borderRadius: '999px',
+                                        border: '1px dashed rgba(255,255,255,0.4)',
+                                        background: 'linear-gradient(135deg, rgba(74, 222, 128, 0.15), rgba(59, 130, 246, 0.16))',
+                                        color: 'white',
+                                        padding: '8px 12px',
+                                        fontSize: '0.8rem',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    Code {selectedFirm.promo.code}
+                                    <Copy size={14} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style={{ marginTop: '12px', display: 'flex', gap: '10px', overflowX: 'auto' }}>
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('overview')}
+                                style={{
+                                    border: 'none',
+                                    borderRadius: '999px',
+                                    padding: '10px 14px',
+                                    whiteSpace: 'nowrap',
+                                    cursor: 'pointer',
+                                    background: activeTab === 'overview' ? 'white' : 'rgba(255,255,255,0.08)',
+                                    color: activeTab === 'overview' ? '#101422' : 'rgba(255,255,255,0.92)',
+                                    fontWeight: 700,
+                                }}
+                            >
+                                Overview
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('rules')}
+                                style={{
+                                    border: 'none',
+                                    borderRadius: '999px',
+                                    padding: '10px 14px',
+                                    whiteSpace: 'nowrap',
+                                    cursor: 'pointer',
+                                    background: activeTab === 'rules' ? 'white' : 'rgba(255,255,255,0.08)',
+                                    color: activeTab === 'rules' ? '#101422' : 'rgba(255,255,255,0.92)',
+                                    fontWeight: 700,
+                                }}
+                            >
+                                Firm Rules
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('leverage')}
+                                style={{
+                                    border: 'none',
+                                    borderRadius: '999px',
+                                    padding: '10px 14px',
+                                    whiteSpace: 'nowrap',
+                                    cursor: 'pointer',
+                                    background: activeTab === 'leverage' ? 'white' : 'rgba(255,255,255,0.08)',
+                                    color: activeTab === 'leverage' ? '#101422' : 'rgba(255,255,255,0.92)',
+                                    fontWeight: 700,
+                                }}
+                            >
+                                Leverage
+                            </button>
+                        </div>
+
+                        <div style={{ marginTop: '14px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(6,10,20,0.5)', padding: '14px' }}>
+                            {activeTab === 'overview' && (
+                                <div>
+                                    <h4 style={{ margin: 0, color: 'white', fontSize: '1rem', fontWeight: 800 }}>Firm Overview</h4>
+                                    <p style={{ margin: '10px 0 14px', color: 'rgba(255,255,255,0.82)', lineHeight: 1.6 }}>{selectedFirm.overview}</p>
+                                    <p style={{ margin: 0, color: 'rgba(255,255,255,0.72)', fontWeight: 700, fontSize: '0.85rem' }}>Instruments</p>
+                                    <div style={{ marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                                        {selectedFirm.instruments.map((item) => (
+                                            <span key={item} style={{ borderRadius: '999px', padding: '6px 10px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.9)', fontSize: '0.8rem' }}>
+                                                {item}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'rules' && (
+                                <div>
+                                    <h4 style={{ margin: 0, color: 'white', fontSize: '1rem', fontWeight: 800 }}>Rules</h4>
+                                    <ul style={{ margin: '10px 0 0', paddingLeft: '20px', color: 'rgba(255,255,255,0.92)', lineHeight: 1.7 }}>
+                                        {selectedFirm.rules.map((rule) => (
+                                            <li key={rule} style={{ marginBottom: '8px' }}>{rule}</li>
+                                        ))}
+                                    </ul>
+                                    <h4 style={{ margin: '14px 0 0', color: 'white', fontSize: '0.95rem', fontWeight: 800 }}>Consistency Rules</h4>
+                                    <ul style={{ margin: '10px 0 0', paddingLeft: '20px', color: 'rgba(255,255,255,0.9)', lineHeight: 1.7 }}>
+                                        {selectedFirm.consistencyRules.map((rule) => (
+                                            <li key={rule} style={{ marginBottom: '8px' }}>{rule}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {activeTab === 'leverage' && (
+                                <div style={{ overflowX: 'auto' }}>
+                                    <h4 style={{ margin: '0 0 10px', color: 'white', fontSize: '1rem', fontWeight: 800 }}>Leverage by Asset</h4>
+                                    <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '340px' }}>
+                                        <thead>
+                                            <tr>
+                                                <th style={{ textAlign: 'left', color: 'rgba(255,255,255,0.75)', fontSize: '0.78rem', fontWeight: 700, padding: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>Asset</th>
+                                                <th style={{ textAlign: 'left', color: 'rgba(255,255,255,0.75)', fontSize: '0.78rem', fontWeight: 700, padding: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>Leverage</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {selectedFirm.leverage.map((row) => (
+                                                <tr key={row.asset}>
+                                                    <td style={{ color: 'rgba(255,255,255,0.92)', fontSize: '0.85rem', padding: '10px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>{row.asset}</td>
+                                                    <td style={{ color: 'white', fontSize: '0.85rem', fontWeight: 700, padding: '10px 8px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>{row.value}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedFirm(null)}
+                                style={{
+                                    borderRadius: '999px',
+                                    border: '1px solid rgba(255,255,255,0.2)',
+                                    background: 'rgba(255,255,255,0.08)',
+                                    color: 'white',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '8px',
+                                    padding: '10px 14px',
+                                }}
+                                aria-label="Close rules dialog"
+                            >
+                                <X size={16} />
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

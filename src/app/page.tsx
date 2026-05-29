@@ -17,12 +17,17 @@ import {
     FullScreenImage,
     CloseButton
 } from './page.styles';
-import { getJSON, setJSON, TRADING_JOURNAL_KEY, APP_THEME_KEY } from '../lib/utils/storage';
+import { getJSON, setJSON, TRADING_JOURNAL_KEY, APP_THEME_KEY, VIEW_MODE_KEY } from '../lib/utils/storage';
 import { createObjectURL, revokeObjectURL, getImageUrlFromDB } from '../lib/utils/imageUtils';
 
 export default function Home() {
     const [trades, setTrades] = useState<Trade[]>([]);
-    const [viewMode, setViewMode] = useState<ViewMode>('table');
+    const [viewMode, setViewMode] = useState<ViewMode>(() => {
+        if (typeof window === 'undefined') return 'table';
+
+        const savedViewMode = getJSON<ViewMode>(VIEW_MODE_KEY);
+        return savedViewMode === 'table' || savedViewMode === 'post' ? savedViewMode : 'table';
+    });
     const [showDialog, setShowDialog] = useState(false);
     const [editingTradeId, setEditingTradeId] = useState<string | null>(null);
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
@@ -49,6 +54,9 @@ export default function Home() {
 
         const savedTheme = getJSON<string>(APP_THEME_KEY);
         if (savedTheme) setCurrentTheme(savedTheme);
+
+        const savedViewMode = getJSON<ViewMode>(VIEW_MODE_KEY);
+        if (savedViewMode === 'table' || savedViewMode === 'post') setViewMode(savedViewMode);
     };
 
     useEffect(() => {
@@ -84,6 +92,12 @@ export default function Home() {
             setJSON(APP_THEME_KEY, currentTheme);
         }
     }, [currentTheme, mounted]);
+
+    useEffect(() => {
+        if (mounted) {
+            setJSON(VIEW_MODE_KEY, viewMode);
+        }
+    }, [viewMode, mounted]);
 
 
     useEffect(() => {

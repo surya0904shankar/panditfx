@@ -63,6 +63,9 @@ export const Title = styled.h1`
   background-clip: text;
 
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 
   transition: all 0.25s ease;
 
