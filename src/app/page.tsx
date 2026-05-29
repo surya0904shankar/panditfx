@@ -565,16 +565,6 @@ export default function Home() {
 
     // Keyboard navigation while viewer open
     useEffect(() => {
-        if (fullScreenIndex != null && imageEntries[fullScreenIndex]) {
-            console.log('Full screen image changed', {
-                tradeId: imageEntries[fullScreenIndex].id,
-                imageId: imageEntries[fullScreenIndex].imageId,
-                index: fullScreenIndex,
-                date: imageEntries[fullScreenIndex].date,
-                timestamp: imageEntries[fullScreenIndex].timestamp,
-            });
-        }
-
         const onKey = (e: KeyboardEvent) => {
             if (!fullScreenImage) return;
             if (e.key === 'ArrowLeft') showPrevImage();
@@ -615,6 +605,7 @@ export default function Home() {
                 {showDialog && (
                     <TradeDialog
                         formData={formData}
+                        selectedFiles={selectedFiles}
                         handleInputChange={handleInputChange}
                         handleImageUpload={handleImageUpload}
                         handleFormSubmit={handleFormSubmit}

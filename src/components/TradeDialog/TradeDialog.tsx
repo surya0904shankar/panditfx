@@ -27,6 +27,7 @@ interface TradeDialogProps {
         image: string;
         notes: string;
     };
+    selectedFiles: File[] | null;
     handleInputChange: (field: string, value: string) => void;
     handleImageUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
     handleFormSubmit: (e: React.FormEvent) => void;
@@ -76,6 +77,7 @@ const normalizeTemplate = (template: unknown, index: number): NoteTemplate | nul
 
 const TradeDialog: React.FC<TradeDialogProps> = ({
     formData,
+    selectedFiles,
     handleInputChange,
     handleImageUpload,
     handleFormSubmit,
@@ -97,6 +99,21 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     });
     const [templateName, setTemplateName] = useState('');
     const [selectedTemplateId, setSelectedTemplateId] = useState('');
+    const [selectedPreviewUrls, setSelectedPreviewUrls] = useState<string[]>([]);
+
+    useEffect(() => {
+        if (!selectedFiles || selectedFiles.length === 0) {
+            setSelectedPreviewUrls([]);
+            return;
+        }
+
+        const urls = selectedFiles.map(file => URL.createObjectURL(file));
+        setSelectedPreviewUrls(urls);
+
+        return () => {
+            urls.forEach(url => URL.revokeObjectURL(url));
+        };
+    }, [selectedFiles]);
 
     useEffect(() => {
         setJSON(TEMPLATE_STORAGE_KEY, templates);
@@ -186,7 +203,47 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
                     <FormGroup>
                         <Label>Chart Screenshot (Optional)</Label>
-                        {formData.image ? (
+                        {selectedFiles && selectedFiles.length > 0 ? (
+                            <ImagePreview
+                                onClick={() => {
+                                    handleInputChange('image', '');
+                                    setSelectedFiles(null);
+                                    revokeObjectURL(formData.image);
+                                }}
+                            >
+                                {selectedPreviewUrls.length > 1 ? (
+                                    <div style={{ position: 'relative', width: '100%', maxWidth: 360, height: 220, margin: '0 auto' }}>
+                                        <div style={{ position: 'absolute', inset: '18px 22px 0 0', borderRadius: 14, background: 'rgba(255,255,255,0.04)', transform: 'rotate(-2deg)' }} />
+                                        <div style={{ position: 'absolute', inset: '10px 12px 8px 10px', borderRadius: 14, background: 'rgba(255,255,255,0.06)', transform: 'rotate(1deg)' }} />
+                                        {selectedPreviewUrls.slice(0, 3).map((url, index) => (
+                                            <img
+                                                key={url}
+                                                src={url}
+                                                alt={`Selected preview ${index + 1}`}
+                                                style={{
+                                                    position: 'absolute',
+                                                    inset: `${index * 8}px ${index * 8}px auto auto`,
+                                                    width: `calc(100% - ${index * 16}px)`,
+                                                    height: `calc(100% - ${index * 16}px)`,
+                                                    objectFit: 'cover',
+                                                    borderRadius: 12,
+                                                    boxShadow: '0 18px 40px rgba(0, 0, 0, 0.35)',
+                                                    zIndex: 10 + index,
+                                                    transform: `rotate(${index === 0 ? -3 : index === 1 ? 2 : -1}deg)`,
+                                                }}
+                                            />
+                                        ))}
+                                        {selectedPreviewUrls.length > 3 && (
+                                            <div style={{ position: 'absolute', right: 12, top: 12, background: 'rgba(0,0,0,0.5)', color: 'white', padding: '6px 10px', borderRadius: 999, fontSize: 12, zIndex: 50 }}>
+                                                +{selectedPreviewUrls.length - 3}
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <PreviewImage src={selectedPreviewUrls[0]} alt="Preview" />
+                                )}
+                            </ImagePreview>
+                        ) : formData.image ? (
                             <ImagePreview
                                 onClick={() => {
                                     handleInputChange('image', '');

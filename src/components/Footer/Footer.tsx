@@ -8,7 +8,7 @@ import {
     SocialLinks,
     SocialIconLink,
 } from './Footer.styles';
-import { button } from 'framer-motion/client';
+
 
 const Footer: React.FC = () => {
     return (
@@ -33,13 +33,7 @@ const Footer: React.FC = () => {
                     <SocialIconLink href="/youtube" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
                         <Youtube size={16} />
                     </SocialIconLink>
-                    <SocialIconLink
-                   
-                    href="https://play.google.com/store/apps/details?id=your.app.id" target="_blank" rel="noopener noreferrer" aria-label="Google Play Store">
-                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                            <path d="M3 2v20l18-10L3 2z" fill="currentColor" />
-                        </svg>
-                    </SocialIconLink>
+                    
                 </SocialLinks>
 
                 <FooterText>
