@@ -45,6 +45,8 @@ const JournalView: React.FC<JournalViewProps> = ({
     const [journalLayout, setJournalLayout] = useState<'list' | 'grid'>('list');
     const [hoveredStack, setHoveredStack] = useState<string | null>(null);
 
+    
+
     return (
         <div style={{ width: '100%', maxWidth: journalLayout === 'grid' ? '1120px' : '800px', margin: '0 auto' }}>
             {journalTradesByDate.length > 0 && (
@@ -136,29 +138,29 @@ const JournalView: React.FC<JournalViewProps> = ({
                                                                 {/* subtle darker backplate */}
                                                                 <div style={{ position: 'absolute', left: 18, right: 18, top: 18, bottom: 18, borderRadius: 14, background: 'rgba(0,0,0,0.24)', transform: 'rotate(-1deg)', zIndex: 5, boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.02)' }} />
                                                                 {previewIds.map((id: string, idx: number) => {
-                                                                    const rotations = [-3, 3, -2];
-                                                                    const offsets = [0, 10, 20];
-                                                                    const isTop = idx === previewIds.length - 1;
-                                                                    const hovered = hoveredStack === trade.id;
-                                                                    const style: React.CSSProperties = {
-                                                                        position: 'absolute',
-                                                                        left: offsets[idx],
-                                                                        top: offsets[idx] / 2,
-                                                                        width: `calc(100% - ${offsets[idx] * 2}px)`,
-                                                                        height: `calc(100% - ${offsets[idx] + 24}px)`,
-                                                                        objectFit: 'cover',
-                                                                        borderRadius: 12,
-                                                                        boxShadow: '0 26px 70px rgba(0,0,0,0.72)',
-                                                                        transform: `rotate(${rotations[idx]}deg) ${isTop && hovered ? ' translateY(-8px) scale(1.02)' : ''}`,
-                                                                        border: 'none',
-                                                                        zIndex: 10 + idx,
-                                                                        transition: 'transform 180ms ease, box-shadow 180ms ease',
-                                                                    };
+    const rotations = [-3, 3, -2];
+    const offsets = [0, 10, 20];
+    const isTop = idx === 0;                     // first image is topmost
+    const hovered = hoveredStack === trade.id;
+    const style: React.CSSProperties = {
+        position: 'absolute',
+        left: offsets[idx],
+        top: offsets[idx] / 2,
+        width: `calc(100% - ${offsets[idx] * 2}px)`,
+        height: `calc(100% - ${offsets[idx] + 24}px)`,
+        objectFit: 'cover',
+        borderRadius: 12,
+        boxShadow: '0 26px 70px rgba(0,0,0,0.72)',
+        transform: `rotate(${rotations[idx]}deg) ${isTop && hovered ? ' translateY(-8px) scale(1.02)' : ''}`,
+        border: 'none',
+        zIndex: 10 + (previewIds.length - 1 - idx), // first image on top
+        transition: 'transform 180ms ease, box-shadow 180ms ease',
+    };
 
-                                                                    return (
-                                                                        <img key={id} src={imageUrls[id]} alt={`preview-${idx}`} style={style} />
-                                                                    );
-                                                                })}
+  
+
+    return <img key={id} src={imageUrls[id]} alt={`preview-${idx}`} style={style} />;
+})}
 
                                                                 {remaining > 0 && (
                                                                     <div style={{ position: 'absolute', right: 12, top: 12, background: 'rgba(255,255,255,0.06)', color: 'white', padding: '6px 10px', borderRadius: 999, fontSize: 12, zIndex: 50, boxShadow: '0 6px 18px rgba(0,0,0,0.6)' }}>

@@ -486,19 +486,20 @@ export default function Home() {
 
 
     // Build a flat ordered list of trades that have images (most-recent order)
-    const imageEntries: { id: string; url: string; notes: string; date: string; timestamp: string }[] = journalTradesByDate
+    const imageEntries: { id: string; imageId: string; url: string; notes: string; date: string; timestamp: string }[] = journalTradesByDate
         .flatMap(day => day.trades)
         .flatMap(t => {
-            const entries: { id: string; url: string; notes: string; date: string; timestamp: string }[] = [];
-            if ((t as any).images && Array.isArray((t as any).images)) {
-                for (const imgId of (t as any).images) {
+            const entries: { id: string; imageId: string; url: string; notes: string; date: string; timestamp: string }[] = [];
+            const tradeImages = (t as any).images && Array.isArray((t as any).images) ? (t as any).images : [];
+            if (tradeImages.length > 0) {
+                for (const imgId of tradeImages) {
                     if (imageUrls[imgId]) {
-                        entries.push({ id: t.id, url: imageUrls[imgId], notes: t.notes || '', date: t.date, timestamp: t.timestamp });
+                        entries.push({ id: t.id, imageId: imgId, url: imageUrls[imgId], notes: t.notes || '', date: t.date, timestamp: t.timestamp });
                     }
                 }
             }
-            if (t.imageId && imageUrls[t.imageId]) {
-                entries.push({ id: t.id, url: imageUrls[t.imageId], notes: t.notes || '', date: t.date, timestamp: t.timestamp });
+            if (t.imageId && imageUrls[t.imageId] && !tradeImages.includes(t.imageId)) {
+                entries.push({ id: t.id, imageId: t.imageId, url: imageUrls[t.imageId], notes: t.notes || '', date: t.date, timestamp: t.timestamp });
             }
             return entries;
         });
@@ -564,6 +565,16 @@ export default function Home() {
 
     // Keyboard navigation while viewer open
     useEffect(() => {
+        if (fullScreenIndex != null && imageEntries[fullScreenIndex]) {
+            console.log('Full screen image changed', {
+                tradeId: imageEntries[fullScreenIndex].id,
+                imageId: imageEntries[fullScreenIndex].imageId,
+                index: fullScreenIndex,
+                date: imageEntries[fullScreenIndex].date,
+                timestamp: imageEntries[fullScreenIndex].timestamp,
+            });
+        }
+
         const onKey = (e: KeyboardEvent) => {
             if (!fullScreenImage) return;
             if (e.key === 'ArrowLeft') showPrevImage();
