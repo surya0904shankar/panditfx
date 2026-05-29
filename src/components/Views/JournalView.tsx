@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Trade } from '@/types';
+import { getJSON, setJSON, JOURNAL_LAYOUT_KEY } from '@/lib/utils/storage';
 import { Trash2, ZoomIn, FileText, Zap, Pencil, ChevronRight } from 'lucide-react';
-import { getJSON, setJSON, JOURNAL_LAYOUT_KEY } from '../../lib/utils/storage';
 import {
     JournalPostsContainer,
     PostCard,
@@ -45,18 +45,10 @@ const JournalView: React.FC<JournalViewProps> = ({
 }) => {
     const [journalLayout, setJournalLayout] = useState<'list' | 'grid'>(() => {
         if (typeof window === 'undefined') return 'list';
-
         const savedLayout = getJSON<'list' | 'grid'>(JOURNAL_LAYOUT_KEY);
-        return savedLayout === 'list' || savedLayout === 'grid' ? savedLayout : 'list';
+        return savedLayout === 'grid' || savedLayout === 'list' ? savedLayout : 'list';
     });
     const [hoveredStack, setHoveredStack] = useState<string | null>(null);
-
-    useEffect(() => {
-        const savedLayout = getJSON<'list' | 'grid'>(JOURNAL_LAYOUT_KEY);
-        if (savedLayout === 'list' || savedLayout === 'grid') {
-            setJournalLayout(savedLayout);
-        }
-    }, []);
 
     useEffect(() => {
         setJSON(JOURNAL_LAYOUT_KEY, journalLayout);
