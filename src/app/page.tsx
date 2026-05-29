@@ -155,65 +155,6 @@ export default function Home() {
         revokeObjectURL(formData.image);
     };
 
-    const addTradeComment = (tradeId: string, text: string) => {
-        const trimmedText = text.trim();
-        if (!trimmedText) return;
-
-        setTrades(prevTrades => prevTrades.map(trade => {
-            if (trade.id !== tradeId) return trade;
-
-            const nextComments = [
-                ...((trade.comments as any) || []),
-                {
-                    id: `comment_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
-                    text: trimmedText,
-                    createdAt: Date.now(),
-                },
-            ];
-
-            return { ...trade, comments: nextComments };
-        }));
-    };
-
-    const editTradeComment = (tradeId: string, commentId: string) => {
-        const trade = trades.find(item => item.id === tradeId);
-        const comment = trade?.comments?.find(item => item.id === commentId);
-        if (!trade || !comment) return;
-
-        const nextText = window.prompt('Edit comment', comment.text);
-        if (nextText == null) return;
-
-        const trimmedText = nextText.trim();
-        if (!trimmedText) return;
-
-        setTrades(prevTrades => prevTrades.map(item => {
-            if (item.id !== tradeId || !item.comments) return item;
-
-            return {
-                ...item,
-                comments: item.comments.map(existingComment => (
-                    existingComment.id === commentId
-                        ? { ...existingComment, text: trimmedText }
-                        : existingComment
-                )),
-            };
-        }));
-    };
-
-    const deleteTradeComment = (tradeId: string, commentId: string) => {
-        const confirmed = window.confirm('Delete this comment?');
-        if (!confirmed) return;
-
-        setTrades(prevTrades => prevTrades.map(item => {
-            if (item.id !== tradeId || !item.comments) return item;
-
-            return {
-                ...item,
-                comments: item.comments.filter(comment => comment.id !== commentId),
-            };
-        }));
-    };
-
     const handleInputChange = (field: string, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
@@ -654,9 +595,6 @@ export default function Home() {
                         imageUrls={imageUrls}
                         deleteTrade={deleteTrade}
                         onEditTrade={openEditDialog}
-                        onAddComment={addTradeComment}
-                        onEditComment={editTradeComment}
-                        onDeleteComment={deleteTradeComment}
                         handleImageClick={openFullScreenById}
                         handleReloadImage={reloadImage}
                         handleRemoveImage={removeImageFromTrade}
