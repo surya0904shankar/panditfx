@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Trade } from '@/types';
 import { getJSON, setJSON, JOURNAL_LAYOUT_KEY } from '@/lib/utils/storage';
-import { Trash2, ZoomIn, FileText, Zap, Pencil, ChevronRight } from 'lucide-react';
+import { Trash2, ZoomIn, FileText, Zap, Pencil, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import {
     JournalPostsContainer,
     PostCard,
@@ -241,36 +241,41 @@ const JournalView: React.FC<JournalViewProps> = ({
                                             const isLongNote = trade.notes.length > 220 || trade.notes.split('\n').length > 4;
 
                                             return (
-                                        <NotesSection $hasImage={!!trade.imageId || ((trade as any).images && (trade as any).images.length > 0)}>
-                                            <NotesHeader>
-                                                <FileText size={16} />
-                                                Trade Notes
-                                            </NotesHeader>
-                                            <NotesContent style={{
-                                                maxHeight: isExpanded ? 'none' : '6.8em',
-                                                overflow: isExpanded ? 'visible' : 'hidden',
-                                            }}>
-                                                {trade.notes}
-                                            </NotesContent>
-                                            {isLongNote && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => toggleNoteExpansion(trade.id)}
-                                                    style={{
-                                                        marginTop: 8,
-                                                        padding: '0',
-                                                        border: 'none',
-                                                        background: 'transparent',
-                                                        color: 'white',
-                                                        fontSize: '0.85rem',
-                                                        fontWeight: 700,
-                                                        cursor: 'pointer',
-                                                    }}
-                                                >
-                                                    {isExpanded ? 'See less' : 'See more'}
-                                                </button>
-                                            )}
-                                        </NotesSection>
+                                                <NotesSection $hasImage={!!trade.imageId || ((trade as any).images && (trade as any).images.length > 0)}>
+                                                    <NotesHeader>
+                                                        <FileText size={16} />
+                                                        Trade Notes
+                                                        {isLongNote && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleNoteExpansion(trade.id)}
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    gap: 6,
+                                                                    marginLeft: 'auto',
+                                                                    padding: '6px 10px',
+                                                                    borderRadius: 999,
+                                                                    border: '1px solid rgba(255,255,255,0.14)',
+                                                                    background: 'rgba(255,255,255,0.08)',
+                                                                    backdropFilter: 'blur(10px)',
+                                                                    WebkitBackdropFilter: 'blur(10px)',
+                                                                    color: 'white',
+                                                                    fontSize: '0.78rem',
+                                                                    fontWeight: 700,
+                                                                    cursor: 'pointer',
+                                                                    whiteSpace: 'nowrap',
+                                                                }}
+                                                            >
+                                                                {isExpanded ? <><ChevronUp size={14} /> See less</> : <><ChevronDown size={14} /> See more</>}
+                                                            </button>
+                                                        )}
+                                                    </NotesHeader>
+                                                    <NotesContent $expanded={isExpanded} $collapsible={isLongNote}>
+                                                        {trade.notes}
+                                                    </NotesContent>
+                                                </NotesSection>
                                             );
                                         })()
                                     )}

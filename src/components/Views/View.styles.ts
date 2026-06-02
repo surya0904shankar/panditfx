@@ -345,7 +345,7 @@ export const ImageOverlay = styled.div`
 `;
 
 export const NotesSection = styled.div<{ $hasImage: boolean }>`
-  margin-top: 8px;
+  margin-top: 4px;
   ${props => !props.$hasImage && `
     margin-top: 0;
   `}
@@ -355,7 +355,7 @@ export const NotesHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   color: ${theme.colors.text.tertiary};
   font-size: 0.75rem;
   font-weight: 700;
@@ -363,13 +363,30 @@ export const NotesHeader = styled.div`
   letter-spacing: 0.05em;
 `;
 
-export const NotesContent = styled.div`
+export const NotesContent = styled.div<{ $expanded: boolean; $collapsible: boolean }>`
+  position: relative;
   color: ${theme.colors.text.secondary};
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: 0.95rem;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
+  max-height: ${props => props.$collapsible && !props.$expanded ? '6.8em' : 'none'};
+  overflow: ${props => props.$collapsible && !props.$expanded ? 'hidden' : 'visible'};
+  padding-bottom: ${props => props.$collapsible && !props.$expanded ? '18px' : '0'};
+
+  ${props => props.$collapsible && !props.$expanded && `
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3em;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(18, 18, 18, 0), rgba(18, 18, 18, 0.9));
+    }
+  `}
 `;
 
 export const PostImage = styled.img`
