@@ -236,9 +236,9 @@ export const ViewSwitchButton = styled.button<{ $active: boolean }>`
   }
 `;
 
-export const JournalPostsContainer = styled(PostsContainer)<{ $grid: boolean }>`
-  grid-template-columns: ${props => props.$grid ? 'repeat(2, minmax(0, 1fr))' : '1fr'};
-  gap: ${props => props.$grid ? '22px' : '32px'};
+export const JournalPostsContainer = styled(PostsContainer)<{ $layout: 'list' | 'grid' | 'grid3' }>`
+  grid-template-columns: ${props => props.$layout === 'grid3' ? 'repeat(3, minmax(0, 1fr))' : props.$layout === 'grid' ? 'repeat(2, minmax(0, 1fr))' : '1fr'};
+  gap: ${props => props.$layout === 'list' ? '32px' : '22px'};
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr;

@@ -43,10 +43,10 @@ const JournalView: React.FC<JournalViewProps> = ({
     handleRemoveImage,
     formatDateHeader
 }) => {
-    const [journalLayout, setJournalLayout] = useState<'list' | 'grid'>(() => {
+    const [journalLayout, setJournalLayout] = useState<'list' | 'grid' | 'grid3'>(() => {
         if (typeof window === 'undefined') return 'list';
-        const savedLayout = getJSON<'list' | 'grid'>(JOURNAL_LAYOUT_KEY);
-        return savedLayout === 'grid' || savedLayout === 'list' ? savedLayout : 'list';
+        const savedLayout = getJSON<'list' | 'grid' | 'grid3'>(JOURNAL_LAYOUT_KEY);
+        return savedLayout === 'grid' || savedLayout === 'grid3' || savedLayout === 'list' ? savedLayout : 'list';
     });
     const [hoveredStack, setHoveredStack] = useState<string | null>(null);
     const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
@@ -65,7 +65,7 @@ const JournalView: React.FC<JournalViewProps> = ({
     
 
     return (
-        <div style={{ width: '100%', maxWidth: journalLayout === 'grid' ? '1120px' : '800px', margin: '0 auto' }}>
+        <div style={{ width: '100%', maxWidth: journalLayout === 'grid3' ? '1480px' : journalLayout === 'grid' ? '1120px' : '800px', margin: '0 auto' }}>
             {journalTradesByDate.length > 0 && (
                 <JournalToolbar>
                     <ViewSwitch>
@@ -82,6 +82,13 @@ const JournalView: React.FC<JournalViewProps> = ({
                             onClick={() => setJournalLayout('grid')}
                         >
                             Grid
+                        </ViewSwitchButton>
+                        <ViewSwitchButton
+                            type="button"
+                            $active={journalLayout === 'grid3'}
+                            onClick={() => setJournalLayout('grid3')}
+                        >
+                            3 Grid
                         </ViewSwitchButton>
                     </ViewSwitch>
                 </JournalToolbar>
@@ -100,7 +107,7 @@ const JournalView: React.FC<JournalViewProps> = ({
                         {formatDateHeader(day.date)}
                     </h3>
 
-                    <JournalPostsContainer $grid={journalLayout === 'grid'}>
+                    <JournalPostsContainer $layout={journalLayout}>
                         {day.trades.map((trade) => (
                             <PostCard key={trade.id}>
                                 <PostHeader>
