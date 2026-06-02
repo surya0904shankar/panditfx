@@ -368,6 +368,8 @@ export const NotesContent = styled.div`
   font-size: 1rem;
   line-height: 1.6;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 `;
 
 export const PostImage = styled.img`

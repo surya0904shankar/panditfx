@@ -313,12 +313,15 @@ export const TextArea = styled.textarea`
   color: ${theme.colors.text.primary};
   font-size: 1rem;
   resize: vertical;
-  min-height: 120px;
+  min-height: 180px;
   transition: all 0.2s ease;
   font-family: inherit;
-  line-height: 1.6;
+  line-height: 1.7;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 
   &:focus {
     outline: none;

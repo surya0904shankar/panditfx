@@ -696,7 +696,7 @@ export default function Home() {
                                     bottom: 18,
                                     transform: 'translateX(-50%)',
                                     width: 'min(900px, calc(100vw - 24px))',
-                                    maxHeight: notesExpanded ? '30vh' : '56px',
+                                    maxHeight: notesExpanded ? '45vh' : '56px',
                                     overflowY: notesExpanded ? 'auto' : 'hidden',
                                     padding: notesExpanded ? '14px 16px' : '12px 16px',
                                     borderRadius: 16,
@@ -736,7 +736,7 @@ export default function Home() {
                                     </div>
                                 </div>
                                 {notesExpanded && (
-                                    <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 14 }}>
+                                    <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 14, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                                         {currentFullScreenTrade.notes}
                                     </div>
                                 )}

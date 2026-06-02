@@ -49,10 +49,18 @@ const JournalView: React.FC<JournalViewProps> = ({
         return savedLayout === 'grid' || savedLayout === 'list' ? savedLayout : 'list';
     });
     const [hoveredStack, setHoveredStack] = useState<string | null>(null);
+    const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
 
     useEffect(() => {
         setJSON(JOURNAL_LAYOUT_KEY, journalLayout);
     }, [journalLayout]);
+
+    const toggleNoteExpansion = (tradeId: string) => {
+        setExpandedNotes(prev => ({
+            ...prev,
+            [tradeId]: !prev[tradeId],
+        }));
+    };
 
     
 
@@ -228,15 +236,43 @@ const JournalView: React.FC<JournalViewProps> = ({
                                     })()}
 
                                     {trade.notes && (
+                                        (() => {
+                                            const isExpanded = !!expandedNotes[trade.id];
+                                            const isLongNote = trade.notes.length > 220 || trade.notes.split('\n').length > 4;
+
+                                            return (
                                         <NotesSection $hasImage={!!trade.imageId || ((trade as any).images && (trade as any).images.length > 0)}>
                                             <NotesHeader>
                                                 <FileText size={16} />
                                                 Trade Notes
                                             </NotesHeader>
-                                            <NotesContent>
+                                            <NotesContent style={{
+                                                maxHeight: isExpanded ? 'none' : '6.8em',
+                                                overflow: isExpanded ? 'visible' : 'hidden',
+                                            }}>
                                                 {trade.notes}
                                             </NotesContent>
+                                            {isLongNote && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggleNoteExpansion(trade.id)}
+                                                    style={{
+                                                        marginTop: 8,
+                                                        padding: '0',
+                                                        border: 'none',
+                                                        background: 'transparent',
+                                                        color: 'white',
+                                                        fontSize: '0.85rem',
+                                                        fontWeight: 700,
+                                                        cursor: 'pointer',
+                                                    }}
+                                                >
+                                                    {isExpanded ? 'See less' : 'See more'}
+                                                </button>
+                                            )}
                                         </NotesSection>
+                                            );
+                                        })()
                                     )}
                                 </PostContent>
                             </PostCard>
