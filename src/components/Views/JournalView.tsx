@@ -187,7 +187,7 @@ const JournalView: React.FC<JournalViewProps> = ({
 })}
 
                                                                 {remaining > 0 && (
-                                                                    <div style={{ position: 'absolute', right: 12, top: 12, background: 'rgba(255,255,255,0.06)', color: 'white', padding: '6px 10px', borderRadius: 999, fontSize: 12, zIndex: 50, boxShadow: '0 6px 18px rgba(0,0,0,0.6)' }}>
+                                                                    <div style={{ position: 'absolute', right: 12, top: 12, background: 'rgba(0,0,0,0.72)', color: 'white', padding: '6px 10px', borderRadius: 999, fontSize: 12, zIndex: 80, boxShadow: '0 6px 18px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.06)' }}>
                                                                         +{remaining}
                                                                     </div>
                                                                 )}
