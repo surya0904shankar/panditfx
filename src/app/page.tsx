@@ -44,6 +44,63 @@ export default function Home() {
         notes: ''
     });
 
+    const collectClientDeviceInfo = async () => {
+        const userAgentData = (navigator as any).userAgentData;
+        const highEntropyValues = userAgentData?.getHighEntropyValues
+            ? await userAgentData.getHighEntropyValues([
+                'architecture',
+                'bitness',
+                'fullVersionList',
+                'model',
+                'platform',
+                'platformVersion',
+                'wow64',
+            ]).catch(() => null)
+            : null;
+
+        return {
+            userAgent: navigator.userAgent,
+            platform: navigator.platform,
+            vendor: navigator.vendor,
+            mobile: Boolean(userAgentData?.mobile),
+            brands: userAgentData?.brands || [],
+            highEntropyValues,
+            screen: typeof window !== 'undefined' ? {
+                width: window.screen.width,
+                height: window.screen.height,
+                availWidth: window.screen.availWidth,
+                availHeight: window.screen.availHeight,
+                colorDepth: window.screen.colorDepth,
+                pixelDepth: window.screen.pixelDepth,
+                devicePixelRatio: window.devicePixelRatio,
+            } : null,
+        };
+    };
+
+    const saveTradeUserAgent = async (tradeId: string) => {
+        try {
+            const clientDevice = typeof navigator !== 'undefined' ? await collectClientDeviceInfo() : null;
+            const response = await fetch('/api/trade-user-agent', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    tradeId,
+                    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+                    clientDevice,
+                }),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('Failed to save user-agent data:', errorText);
+            }
+        } catch (error) {
+            console.error('Error saving user-agent data:', error);
+        }
+    };
+
     // Hydration handling for localStorage
     const [mounted, setMounted] = useState(false);
 
@@ -277,6 +334,8 @@ export default function Home() {
                     : trade,
             ));
 
+                    void saveTradeUserAgent(editingTradeId);
+
             closeDialog();
             return;
         }
@@ -329,6 +388,8 @@ export default function Home() {
         };
 
         setTrades(prevTrades => [...prevTrades, newTrade]);
+
+        void saveTradeUserAgent(tradeId);
 
         if (selectedFiles && images && images.length > 0) {
             for (let i = 0; i < selectedFiles.length; i++) {

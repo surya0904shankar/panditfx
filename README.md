@@ -14,3 +14,9 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## Neon setup
+
+If you want to store parsed user-agent data in Neon, copy [.env.local.example](.env.local.example) to `.env.local` and set `DATABASE_URL` to your Neon connection string.
+
+Apply the SQL migration in [sql/001_create_trade_user_agent_data.sql](sql/001_create_trade_user_agent_data.sql) to create the `trade_user_agent_data` table.
