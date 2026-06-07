@@ -510,3 +510,56 @@ export const CloseButton = styled.button`
     transform: rotate(90deg);
   }
 `;
+
+export const DragOverlay = styled.div<{ $active: boolean }>`
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(2, 6, 23, 0.75);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: ${props => props.$active ? 1 : 0};
+  pointer-events: ${props => props.$active ? 'auto' : 'none'};
+  transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 24px;
+`;
+
+export const DragOverlayContent = styled.div`
+  border: 2.5px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 40px;
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: ${fadeIn} 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #ffffff;
+`;
+
+export const DragOverlayTitle = styled.h2`
+  font-size: 24px;
+  font-weight: 600;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+`;
+
+export const DragOverlayDescription = styled.p`
+  font-size: 15px;
+  color: #a1a1aa;
+  line-height: 1.5;
+  margin: 0;
+`;

@@ -9,13 +9,17 @@ import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
 import { Trade } from '../types';
 import { saveImageToDB, deleteImageFromDB } from '../lib/db';
-import { X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Upload } from 'lucide-react';
 import {
     AppContainer,
     Container,
     FullScreenOverlay,
     FullScreenImage,
-    CloseButton
+    CloseButton,
+    DragOverlay,
+    DragOverlayContent,
+    DragOverlayTitle,
+    DragOverlayDescription
 } from './page.styles';
 import { getJSON, setJSON, TRADING_JOURNAL_KEY, APP_THEME_KEY, VIEW_MODE_KEY } from '../lib/utils/storage';
 import { createObjectURL, revokeObjectURL, getImageUrlFromDB } from '../lib/utils/imageUtils';
@@ -37,6 +41,8 @@ export default function Home() {
     const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
     const [showSettings, setShowSettings] = useState(false);
     const [currentTheme, setCurrentTheme] = useState('aurora');
+    const [isDragging, setIsDragging] = useState(false);
+    const dragCounter = useRef(0);
 
     const [formData, setFormData] = useState<{ status: 'win' | 'loss' | 'none'; image: string; notes: string }>({
         status: 'none',
@@ -238,6 +244,90 @@ export default function Home() {
             handleInputChange('image', objectURL);
         }
     };
+
+    const handleFilesReceived = React.useCallback((files: File[]) => {
+        if (files.length === 0) return;
+        
+        const objectURL = createObjectURL(files[0]);
+        
+        if (showDialog) {
+            setSelectedFiles(files);
+            setFormData(prev => ({ ...prev, image: objectURL }));
+        } else {
+            setFormData({ status: 'none', image: objectURL, notes: '' });
+            setSelectedFiles(files);
+            setEditingTradeId(null);
+            setShowDialog(true);
+        }
+    }, [showDialog, setSelectedFiles, setFormData, setEditingTradeId, setShowDialog]);
+
+    useEffect(() => {
+        const handleDragEnter = (e: DragEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dragCounter.current++;
+            if (e.dataTransfer && e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+                const hasFiles = Array.from(e.dataTransfer.items).some(item => item.kind === 'file');
+                if (hasFiles) {
+                    setIsDragging(true);
+                }
+            }
+        };
+
+        const handleDragOver = (e: DragEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+        };
+
+        const handleDragLeave = (e: DragEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dragCounter.current--;
+            if (dragCounter.current === 0) {
+                setIsDragging(false);
+            }
+        };
+
+        const handleDrop = (e: DragEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDragging(false);
+            dragCounter.current = 0;
+
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                const files = Array.from(e.dataTransfer.files);
+                const imageFiles = files.filter(file => file.type.startsWith('image/'));
+                if (imageFiles.length > 0) {
+                    handleFilesReceived(imageFiles);
+                }
+            }
+        };
+
+        const handlePaste = (e: ClipboardEvent) => {
+            if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
+                const files = Array.from(e.clipboardData.files);
+                const imageFiles = files.filter(file => file.type.startsWith('image/'));
+                if (imageFiles.length > 0) {
+                    e.preventDefault();
+                    handleFilesReceived(imageFiles);
+                }
+            }
+        };
+
+        window.addEventListener('dragenter', handleDragEnter);
+        window.addEventListener('dragover', handleDragOver);
+        window.addEventListener('dragleave', handleDragLeave);
+        window.addEventListener('drop', handleDrop);
+        window.addEventListener('paste', handlePaste);
+
+        return () => {
+            window.removeEventListener('dragenter', handleDragEnter);
+            window.removeEventListener('dragover', handleDragOver);
+            window.removeEventListener('dragleave', handleDragLeave);
+            window.removeEventListener('drop', handleDrop);
+            window.removeEventListener('paste', handlePaste);
+        };
+    }, [handleFilesReceived]);
 
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -835,7 +925,16 @@ export default function Home() {
                 )}
             </Container>
             <Footer />
-           
+            
+            <DragOverlay $active={isDragging}>
+                <DragOverlayContent>
+                    <Upload size={48} style={{ color: 'rgba(255, 255, 255, 0.7)' }} />
+                    <DragOverlayTitle>Drop Screenshot Here</DragOverlayTitle>
+                    <DragOverlayDescription>
+                        Release to automatically add this chart screenshot to your journal entry
+                    </DragOverlayDescription>
+                </DragOverlayContent>
+            </DragOverlay>
         </AppContainer>
     );
 }

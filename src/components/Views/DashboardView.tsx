@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Star, Award, X, ArrowLeft, ChevronDown, Heart, MessageSquare, ShoppingCart } from 'lucide-react';
+import { Copy, Star, Award, X, ArrowLeft, ChevronDown, Heart, MessageSquare, ShoppingCart, Download } from 'lucide-react';
 import {
     ComparisonTableWrapper,
     ComparisonTable,
@@ -65,6 +65,11 @@ interface Firm {
 const DashboardView: React.FC = () => {
     const [selectedFirm, setSelectedFirm] = useState<Firm | null>(null);
     const [activeTab, setActiveTab] = useState<'overview' | 'rules' | 'leverage'>('overview');
+    const [showExtensionBanner, setShowExtensionBanner] = useState(true);
+
+    const dismissExtensionBanner = () => {
+        setShowExtensionBanner(false);
+    };
 
     useEffect(() => {
         if (!selectedFirm) return;
@@ -222,6 +227,106 @@ const DashboardView: React.FC = () => {
 
     return (
         <div style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto' }}>
+            {showExtensionBanner && (
+                <div style={{
+                    position: 'relative',
+                    background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(14, 165, 233, 0.1) 50%, rgba(2, 6, 23, 0.4) 100%)',
+                    border: '1px solid rgba(59, 130, 246, 0.25)',
+                    borderRadius: '20px',
+                    padding: '24px 32px',
+                    marginBottom: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '24px',
+                    flexWrap: 'wrap',
+                    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.1)',
+                    backdropFilter: 'blur(10px)',
+                }}>
+                    <button 
+                        type="button"
+                        onClick={dismissExtensionBanner}
+                        style={{
+                            position: 'absolute',
+                            top: '12px',
+                            right: '12px',
+                            background: 'transparent',
+                            border: 'none',
+                            color: 'rgba(255, 255, 255, 0.4)',
+                            cursor: 'pointer',
+                            padding: '4px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderRadius: '50%',
+                            transition: 'all 0.2s ease',
+                        }}
+                        aria-label="Dismiss banner"
+                    >
+                        <X size={16} />
+                    </button>
+                    
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: '1 1 400px' }}>
+                        <div style={{
+                            width: '54px',
+                            height: '54px',
+                            borderRadius: '16px',
+                            background: 'linear-gradient(135deg, #3b82f6 0%, #0ea5e9 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 8px 20px rgba(59, 130, 246, 0.3)',
+                            flexShrink: 0
+                        }}>
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C16.9706 2 21 6.02944 21 11C21 11.3411 20.981 11.6778 20.944 12.009L12 12L12.0022 12.0044L7.5 4.20577C8.82524 2.81232 10.3121 2 12 2ZM20.944 12.009C20.4076 16.8523 16.5161 20.6973 11.666 20.991C10.7408 21.047 9.82772 20.9318 8.96472 20.6698L13.4641 12.8756L20.944 12.009ZM7.5 4.20577L12 12L7.5 19.7942C4.80211 18.2366 3 15.3284 3 11C3 7.89278 4.71765 5.18685 7.5 4.20577ZM12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8Z" fill="white"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 style={{ color: 'white', margin: '0 0 6px', fontSize: '1.2rem', fontWeight: 700, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                Futures Lot & Risk Calculator Extension
+                                <span style={{
+                                    fontSize: '0.72rem',
+                                    fontWeight: 600,
+                                    background: 'rgba(251, 191, 36, 0.12)',
+                                    color: '#fbbf24',
+                                    padding: '2px 8px',
+                                    borderRadius: '999px',
+                                    border: '1px solid rgba(251, 191, 36, 0.25)',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.04em'
+                                }}>
+                                    Coming Soon
+                                </span>
+                            </h3>
+                            <p style={{ color: 'rgba(255,255,255,0.7)', margin: 0, fontSize: '0.9rem', lineHeight: '1.4' }}>
+                                Calculate lot sizes and manage risk for futures prop firms directly from your browser.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div 
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            background: 'rgba(255, 255, 255, 0.06)',
+                            color: 'rgba(255, 255, 255, 0.5)',
+                            padding: '12px 24px',
+                            borderRadius: '12px',
+                            fontWeight: 700,
+                            fontSize: '0.9rem',
+                            border: '1px solid rgba(255, 255, 255, 0.08)',
+                            cursor: 'default',
+                            boxShadow: 'none',
+                        }}
+                    >
+                        <span>Coming Soon</span>
+                        <Download size={16} strokeWidth={2.5} />
+                    </div>
+                </div>
+            )}
+
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
                 <Award size={24} color="#3b82f6" />
                 <h2 style={{ color: 'white', margin: 0, fontSize: '1.5rem', fontWeight: 800 }}>Top Trading Platforms</h2>
