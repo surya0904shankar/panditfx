@@ -190,7 +190,7 @@ const DashboardView: React.FC = () => {
                 'Verify spread and session conditions before high-impact entries.'
             ]
         },
-        
+
         {
             rank: 4,
             rankType: 'none',
@@ -243,7 +243,7 @@ const DashboardView: React.FC = () => {
                     boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.1)',
                     backdropFilter: 'blur(10px)',
                 }}>
-                    <button 
+                    <button
                         type="button"
                         onClick={dismissExtensionBanner}
                         style={{
@@ -265,65 +265,68 @@ const DashboardView: React.FC = () => {
                     >
                         <X size={16} />
                     </button>
-                    
+
                     <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: '1 1 400px' }}>
                         <div style={{
                             width: '54px',
                             height: '54px',
                             borderRadius: '16px',
-                            background: 'linear-gradient(135deg, #3b82f6 0%, #0ea5e9 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                            overflow: 'hidden',
                             boxShadow: '0 8px 20px rgba(59, 130, 246, 0.3)',
                             flexShrink: 0
                         }}>
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C16.9706 2 21 6.02944 21 11C21 11.3411 20.981 11.6778 20.944 12.009L12 12L12.0022 12.0044L7.5 4.20577C8.82524 2.81232 10.3121 2 12 2ZM20.944 12.009C20.4076 16.8523 16.5161 20.6973 11.666 20.991C10.7408 21.047 9.82772 20.9318 8.96472 20.6698L13.4641 12.8756L20.944 12.009ZM7.5 4.20577L12 12L7.5 19.7942C4.80211 18.2366 3 15.3284 3 11C3 7.89278 4.71765 5.18685 7.5 4.20577ZM12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8Z" fill="white"/>
-                            </svg>
+                            <img src="/icon.png" alt="Extension icon" width={54} height={54} style={{ objectFit: 'cover', display: 'block', width: '100%', height: '100%' }} />
                         </div>
                         <div>
                             <h3 style={{ color: 'white', margin: '0 0 6px', fontSize: '1.2rem', fontWeight: 700, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                Futures Lot & Risk Calculator Extension
+                                Futures Position Sizer
                                 <span style={{
                                     fontSize: '0.72rem',
                                     fontWeight: 600,
-                                    background: 'rgba(251, 191, 36, 0.12)',
-                                    color: '#fbbf24',
+                                    background: 'rgba(74, 222, 128, 0.12)',
+                                    color: '#4ade80',
                                     padding: '2px 8px',
                                     borderRadius: '999px',
-                                    border: '1px solid rgba(251, 191, 36, 0.25)',
+                                    border: '1px solid rgba(74, 222, 128, 0.25)',
                                     textTransform: 'uppercase',
                                     letterSpacing: '0.04em'
                                 }}>
-                                    Coming Soon
+                                    Now Live
                                 </span>
                             </h3>
                             <p style={{ color: 'rgba(255,255,255,0.7)', margin: 0, fontSize: '0.9rem', lineHeight: '1.4' }}>
-                                Calculate lot sizes and manage risk for futures prop firms directly from your browser.
+                                Calculate lot sizes and manage risk for futures prop firms — now available on the Chrome Web Store.
                             </p>
                         </div>
                     </div>
 
-                    <div 
+                    <a
+                        href="https://chrome.google.com/webstore"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         style={{
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '10px',
-                            background: 'rgba(255, 255, 255, 0.06)',
-                            color: 'rgba(255, 255, 255, 0.5)',
+                            background: 'white',
+                            color: '#0f172a',
                             padding: '12px 24px',
                             borderRadius: '12px',
                             fontWeight: 700,
                             fontSize: '0.9rem',
-                            border: '1px solid rgba(255, 255, 255, 0.08)',
-                            cursor: 'default',
-                            boxShadow: 'none',
+                            border: '1px solid rgba(255, 255, 255, 0.3)',
+                            cursor: 'pointer',
+                            textDecoration: 'none',
+                            boxShadow: '0 4px 16px rgba(255, 255, 255, 0.15)',
+                            transition: 'all 0.2s ease',
+                            whiteSpace: 'nowrap',
                         }}
                     >
-                        <span>Coming Soon</span>
-                        <Download size={16} strokeWidth={2.5} />
-                    </div>
+                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white', borderRadius: '6px', padding: '2px', width: '22px', height: '22px', flexShrink: 0 }}>
+                            <img src="/home-hero.svg" alt="Chrome Web Store" width={25} height={25} style={{ objectFit: 'contain', display: 'block' }} />
+                        </span>
+                        <span>Download from Store</span>
+                    </a>
                 </div>
             )}
 
