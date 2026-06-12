@@ -301,7 +301,7 @@ const DashboardView: React.FC = () => {
                     </div>
 
                     <a
-                        href="https://chrome.google.com/webstore"
+                        href="https://chromewebstore.google.com/detail/futures-position-sizer/hakpjcngpemngakpladpopboiidkldhn?authuser=0&hl=en-GB"
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{
