@@ -49,12 +49,36 @@ export const VoiceCard = styled.div`
   -webkit-backdrop-filter: blur(20px);
   animation: ${fadeUp} 0.3s ease-out;
 
+  /* ===== ADD THESE FOR MOBILE SCROLLING ===== */
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  max-height: 100vh;
+  /* ========================================= */
+
   &::before {
     content: '';
     position: absolute;
     inset: 0;
     background: radial-gradient(circle at top right, rgba(139, 92, 246, 0.06), transparent 55%);
     pointer-events: none;
+  }
+
+  /* ===== ADD THIS FOR CHILDREN ===== */
+  & > * {
+    touch-action: pan-y;
+  }
+
+  /* Allow interactive elements to handle their own touches */
+  button, input[type="range"], label {
+    touch-action: manipulation;
+  }
+  /* ================================ */
+
+  @media (max-width: 480px) {
+    padding: 16px;
+    max-height: 80vh;
   }
 `;
 
@@ -118,6 +142,7 @@ export const CenterArea = styled.div`
   flex-direction: column;
   align-items: center;
   gap: 20px;
+  touch-action: pan-y; /* Add this */
 `;
 
 /* ─────────────────────────── Mic Button ─────────────────────────── */
@@ -176,8 +201,8 @@ export const MicButton = styled.button<{ $recording?: boolean; $disabled?: boole
   &:hover:not(:disabled) {
     transform: scale(1.05);
     ${({ $recording }) =>
-      !$recording &&
-      css`
+    !$recording &&
+    css`
         border-color: rgba(139, 92, 246, 0.55);
         box-shadow: 0 0 36px rgba(139, 92, 246, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
       `}

@@ -97,7 +97,6 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     const streamRef = useRef<MediaStream | null>(null);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
-    const cardRef = useRef<HTMLDivElement | null>(null);
 
     /* build audio URL whenever blob changes */
     useEffect(() => {
@@ -281,38 +280,26 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
 
     /* ── play / pause ── */
     const togglePlayback = (e: React.MouseEvent | React.TouchEvent) => {
-        e.stopPropagation(); // Prevent event from bubbling and interfering with scroll
+        e?.stopPropagation?.();
         const audio = audioRef.current;
         if (!audio) return;
         if (isPlaying) {
             audio.pause();
             setIsPlaying(false);
         } else {
-            audio.play();
+            audio.play().catch(err => console.log('Playback error:', err));
             setIsPlaying(true);
         }
     };
 
     /* ── seek ── */
     const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-        e.stopPropagation();
         const audio = audioRef.current;
         if (!audio) return;
         const val = parseFloat(e.target.value);
         audio.currentTime = val;
         setCurrentTime(val);
         updateProgressVar(val, duration);
-    };
-
-    /* ── handle touch events for scroll compatibility ── */
-    const handleTouchStart = (e: React.TouchEvent) => {
-        // Allow scroll on the card container
-        e.stopPropagation();
-    };
-
-    const handleTouchMove = (e: React.TouchEvent) => {
-        // Allow scroll on the card container
-        e.stopPropagation();
     };
 
     /* hidden audio element always in the DOM */
@@ -322,9 +309,8 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     if (state === 'idle') {
         return (
             <VoiceCard
-                ref={cardRef}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
+                className="voice-reflection-card"
+                onTouchStart={(e) => { }} // Allow default touch behavior
             >
                 {audioEl}
                 <CardHeader style={{ alignItems: 'center' }}>
@@ -357,8 +343,9 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                             type="button"
                             aria-label="Start voice recording"
                             onClick={startRecording}
-                            onTouchStart={(e) => {
-                                e.stopPropagation();
+                            onTouchEnd={(e) => {
+                                e.preventDefault();
+                                startRecording();
                             }}
                         >
                             <Mic size={30} color="#c4b5fd" />
@@ -373,11 +360,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     /* ──────────────────── RECORDING STATE ──────────────────── */
     if (state === 'recording') {
         return (
-            <VoiceCard
-                ref={cardRef}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-            >
+            <VoiceCard className="voice-reflection-card">
                 {audioEl}
                 <CardHeader>
                     <CardTitleGroup>
@@ -421,7 +404,10 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                         type="button"
                         onClick={stopRecording}
                         aria-label="Stop recording"
-                        onTouchStart={(e) => e.stopPropagation()}
+                        onTouchEnd={(e) => {
+                            e.preventDefault();
+                            stopRecording();
+                        }}
                     >
                         <Square size={14} fill="currentColor" />
                         Stop Recording
@@ -433,11 +419,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
 
     /* ──────────────────── RECORDED STATE ──────────────────── */
     return (
-        <VoiceCard
-            ref={cardRef}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-        >
+        <VoiceCard className="voice-reflection-card">
             {audioEl}
             <CardHeader>
                 <CardTitleGroup>
@@ -456,7 +438,10 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                         type="button"
                         $playing={isPlaying}
                         onClick={togglePlayback}
-                        onTouchStart={(e) => e.stopPropagation()}
+                        onTouchEnd={(e) => {
+                            e.preventDefault();
+                            togglePlayback(e);
+                        }}
                         aria-label={isPlaying ? 'Pause' : 'Play'}
                     >
                         {isPlaying ? <Pause size={18} /> : <Play size={18} />}
@@ -486,7 +471,10 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                         type="button"
                         $variant="ghost"
                         onClick={deleteRecording}
-                        onTouchStart={(e) => e.stopPropagation()}
+                        onTouchEnd={(e) => {
+                            e.preventDefault();
+                            deleteRecording();
+                        }}
                         aria-label="Delete recording"
                     >
                         <Trash2 size={14} />
@@ -496,7 +484,10 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                         type="button"
                         $variant="primary"
                         onClick={deleteRecording}
-                        onTouchStart={(e) => e.stopPropagation()}
+                        onTouchEnd={(e) => {
+                            e.preventDefault();
+                            deleteRecording();
+                        }}
                         aria-label="Record again"
                     >
                         <RotateCcw size={14} />
