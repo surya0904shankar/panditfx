@@ -42,10 +42,10 @@ import {
 /* ─── helpers ──────────────────────────────────────────────────────── */
 
 const BARS = [
-    { delay: '0s',    height: '30%' },
-    { delay: '0.1s',  height: '60%' },
-    { delay: '0.2s',  height: '100%' },
-    { delay: '0.3s',  height: '70%' },
+    { delay: '0s', height: '30%' },
+    { delay: '0.1s', height: '60%' },
+    { delay: '0.2s', height: '100%' },
+    { delay: '0.3s', height: '70%' },
     { delay: '0.05s', height: '45%' },
     { delay: '0.15s', height: '85%' },
     { delay: '0.25s', height: '55%' },
@@ -97,6 +97,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     const streamRef = useRef<MediaStream | null>(null);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const cardRef = useRef<HTMLDivElement | null>(null);
 
     /* build audio URL whenever blob changes */
     useEffect(() => {
@@ -227,8 +228,8 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
         const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
             ? 'audio/webm;codecs=opus'
             : MediaRecorder.isTypeSupported('audio/webm')
-            ? 'audio/webm'
-            : '';
+                ? 'audio/webm'
+                : '';
 
         const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
         mediaRecorderRef.current = recorder;
@@ -279,7 +280,8 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     };
 
     /* ── play / pause ── */
-    const togglePlayback = () => {
+    const togglePlayback = (e: React.MouseEvent | React.TouchEvent) => {
+        e.stopPropagation(); // Prevent event from bubbling and interfering with scroll
         const audio = audioRef.current;
         if (!audio) return;
         if (isPlaying) {
@@ -293,6 +295,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
 
     /* ── seek ── */
     const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+        e.stopPropagation();
         const audio = audioRef.current;
         if (!audio) return;
         const val = parseFloat(e.target.value);
@@ -301,13 +304,28 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
         updateProgressVar(val, duration);
     };
 
+    /* ── handle touch events for scroll compatibility ── */
+    const handleTouchStart = (e: React.TouchEvent) => {
+        // Allow scroll on the card container
+        e.stopPropagation();
+    };
+
+    const handleTouchMove = (e: React.TouchEvent) => {
+        // Allow scroll on the card container
+        e.stopPropagation();
+    };
+
     /* hidden audio element always in the DOM */
     const audioEl = <audio ref={audioRef} preload="metadata" />;
 
     /* ──────────────────── IDLE STATE ──────────────────── */
     if (state === 'idle') {
         return (
-            <VoiceCard>
+            <VoiceCard
+                ref={cardRef}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+            >
                 {audioEl}
                 <CardHeader style={{ alignItems: 'center' }}>
                     <CardTitleGroup>
@@ -339,6 +357,9 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                             type="button"
                             aria-label="Start voice recording"
                             onClick={startRecording}
+                            onTouchStart={(e) => {
+                                e.stopPropagation();
+                            }}
                         >
                             <Mic size={30} color="#c4b5fd" />
                         </MicButton>
@@ -352,7 +373,11 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     /* ──────────────────── RECORDING STATE ──────────────────── */
     if (state === 'recording') {
         return (
-            <VoiceCard>
+            <VoiceCard
+                ref={cardRef}
+                onTouchStart={handleTouchStart}
+                onTouchMove={handleTouchMove}
+            >
                 {audioEl}
                 <CardHeader>
                     <CardTitleGroup>
@@ -392,7 +417,12 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                     </MicRippleWrap>
 
                     {/* Stop button */}
-                    <StopButton type="button" onClick={stopRecording} aria-label="Stop recording">
+                    <StopButton
+                        type="button"
+                        onClick={stopRecording}
+                        aria-label="Stop recording"
+                        onTouchStart={(e) => e.stopPropagation()}
+                    >
                         <Square size={14} fill="currentColor" />
                         Stop Recording
                     </StopButton>
@@ -403,7 +433,11 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
 
     /* ──────────────────── RECORDED STATE ──────────────────── */
     return (
-        <VoiceCard>
+        <VoiceCard
+            ref={cardRef}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+        >
             {audioEl}
             <CardHeader>
                 <CardTitleGroup>
@@ -422,6 +456,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                         type="button"
                         $playing={isPlaying}
                         onClick={togglePlayback}
+                        onTouchStart={(e) => e.stopPropagation()}
                         aria-label={isPlaying ? 'Pause' : 'Play'}
                     >
                         {isPlaying ? <Pause size={18} /> : <Play size={18} />}
@@ -436,6 +471,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                             step={0.01}
                             value={currentTime}
                             onChange={handleSeek}
+                            onTouchStart={(e) => e.stopPropagation()}
                             aria-label="Audio seek"
                         />
                         <TimeMeta>
@@ -450,6 +486,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                         type="button"
                         $variant="ghost"
                         onClick={deleteRecording}
+                        onTouchStart={(e) => e.stopPropagation()}
                         aria-label="Delete recording"
                     >
                         <Trash2 size={14} />
@@ -459,6 +496,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                         type="button"
                         $variant="primary"
                         onClick={deleteRecording}
+                        onTouchStart={(e) => e.stopPropagation()}
                         aria-label="Record again"
                     >
                         <RotateCcw size={14} />
