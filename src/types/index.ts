@@ -7,4 +7,5 @@ export interface Trade {
     notes: string;
     timestamp: string;
     createdAt: number;
+    voiceNoteId?: string | null;
 }

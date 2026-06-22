@@ -95,14 +95,6 @@ export const Dialog = styled.div`
   max-height: calc(var(--vh, 1vh) * 100 - 40px);
   -webkit-overflow-scrolling: touch;
 
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-
-  &::-webkit-scrollbar {
-    width: 0;
-    height: 0;
-  }
-
   &::before {
     content: '';
     position: absolute;

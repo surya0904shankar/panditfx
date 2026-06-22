@@ -1,6 +1,6 @@
 export const openDB = (): Promise<IDBDatabase> => {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open('TradingJournalDB', 1);
+        const request = indexedDB.open('TradingJournalDB', 2);
 
         request.onerror = () => reject(request.error);
         request.onsuccess = () => resolve(request.result);
@@ -10,7 +10,47 @@ export const openDB = (): Promise<IDBDatabase> => {
             if (!db.objectStoreNames.contains('images')) {
                 db.createObjectStore('images', { keyPath: 'id' });
             }
+            if (!db.objectStoreNames.contains('voiceNotes')) {
+                db.createObjectStore('voiceNotes', { keyPath: 'id' });
+            }
         };
+    });
+};
+
+/* ── Voice note helpers ─────────────────────────────────────────── */
+
+export const saveVoiceNoteToDB = async (id: string, blob: Blob): Promise<void> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['voiceNotes'], 'readwrite');
+        const store = transaction.objectStore('voiceNotes');
+        const request = store.put({ id, blob, timestamp: Date.now() });
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve();
+    });
+};
+
+export const getVoiceNoteFromDB = async (id: string): Promise<Blob | null> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['voiceNotes'], 'readonly');
+        const store = transaction.objectStore('voiceNotes');
+        const request = store.get(id);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            resolve(request.result ? (request.result.blob as Blob) : null);
+        };
+    });
+};
+
+export const deleteVoiceNoteFromDB = async (id: string): Promise<void> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(['voiceNotes'], 'readwrite');
+        const store = transaction.objectStore('voiceNotes');
+        const request = store.delete(id);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => resolve();
     });
 };
 

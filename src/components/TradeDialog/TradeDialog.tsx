@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Save, Upload, TrendingUp, TrendingDown, Calendar as CalendarIcon, X } from 'lucide-react';
+import VoiceReflection from '../VoiceReflection/VoiceReflection';
 import {
     DialogOverlay,
     Dialog,
@@ -34,6 +35,8 @@ interface TradeDialogProps {
     closeDialog: () => void;
     setSelectedFiles: (files: File[] | null) => void;
     isEditing?: boolean;
+    onVoiceNoteChange: (blob: Blob | null) => void;
+    initialVoiceBlob?: Blob | null;
 }
 
 
@@ -84,6 +87,8 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
     closeDialog,
     setSelectedFiles,
     isEditing = false,
+    onVoiceNoteChange,
+    initialVoiceBlob,
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [templates, setTemplates] = useState<NoteTemplate[]>(() => {
@@ -282,6 +287,13 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
 
                             {/* Templates are auto-saved from the first line of notes on Save — no UI here */}
                         </NotesEditor>
+                    </FormGroup>
+
+                    <FormGroup>
+                        <VoiceReflection
+                            onVoiceNoteChange={onVoiceNoteChange}
+                            initialBlob={initialVoiceBlob}
+                        />
                     </FormGroup>
 
                     <DialogActions>

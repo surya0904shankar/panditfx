@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Trade } from '@/types';
 import { getJSON, setJSON, JOURNAL_LAYOUT_KEY } from '@/lib/utils/storage';
 import { Trash2, ZoomIn, FileText, Zap, Pencil, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
+import VoicePlayer from '../VoiceReflection/VoicePlayer';
 import {
     JournalPostsContainer,
     PostCard,
@@ -25,6 +26,7 @@ import {
 interface JournalViewProps {
     journalTradesByDate: { date: string; trades: Trade[] }[];
     imageUrls: Record<string, string>;
+    voiceUrls: Record<string, string>;
     deleteTrade: (id: string) => void;
     onEditTrade: (id: string) => void;
     handleImageClick: (tradeId: string, imageIndex?: number) => void;
@@ -36,6 +38,7 @@ interface JournalViewProps {
 const JournalView: React.FC<JournalViewProps> = ({
     journalTradesByDate,
     imageUrls,
+    voiceUrls,
     deleteTrade,
     onEditTrade,
     handleImageClick,
@@ -50,6 +53,7 @@ const JournalView: React.FC<JournalViewProps> = ({
     });
     const [hoveredStack, setHoveredStack] = useState<string | null>(null);
     const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
+    const [currentlyPlayingVoiceId, setCurrentlyPlayingVoiceId] = useState<string | null>(null);
 
     useEffect(() => {
         setJSON(JOURNAL_LAYOUT_KEY, journalLayout);
@@ -285,6 +289,15 @@ const JournalView: React.FC<JournalViewProps> = ({
                                                 </NotesSection>
                                             );
                                         })()
+                                    )}
+
+                                    {trade.voiceNoteId && voiceUrls && voiceUrls[trade.voiceNoteId] && (
+                                         <VoicePlayer
+                                             id={trade.voiceNoteId}
+                                             src={voiceUrls[trade.voiceNoteId]}
+                                             currentlyPlayingId={currentlyPlayingVoiceId}
+                                             onPlay={setCurrentlyPlayingVoiceId}
+                                         />
                                     )}
                                 </PostContent>
                             </PostCard>

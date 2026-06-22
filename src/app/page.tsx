@@ -8,7 +8,7 @@ import TradeDialog from '../components/TradeDialog/TradeDialog';
 import SettingsDialog from '../components/SettingsDialog/SettingsDialog';
 import Footer from '../components/Footer/Footer';
 import { Trade } from '../types';
-import { saveImageToDB, deleteImageFromDB } from '../lib/db';
+import { saveImageToDB, deleteImageFromDB, saveVoiceNoteToDB, getVoiceNoteFromDB, deleteVoiceNoteFromDB } from '../lib/db';
 import { X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Upload } from 'lucide-react';
 import {
     AppContainer,
@@ -39,6 +39,8 @@ export default function Home() {
     const [notesExpanded, setNotesExpanded] = useState(true);
     const [selectedFiles, setSelectedFiles] = useState<File[] | null>(null);
     const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+    const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
+    const [voiceUrls, setVoiceUrls] = useState<Record<string, string>>({});
     const [showSettings, setShowSettings] = useState(false);
     const [currentTheme, setCurrentTheme] = useState('aurora');
     const [isDragging, setIsDragging] = useState(false);
@@ -201,14 +203,43 @@ export default function Home() {
         };
     }, [imageUrls]);
 
+    useEffect(() => {
+        const loadVoiceNotes = async () => {
+            const urls: Record<string, string> = {};
+            for (const trade of trades) {
+                if (trade.voiceNoteId) {
+                    try {
+                        const blob = await getVoiceNoteFromDB(trade.voiceNoteId);
+                        if (blob) {
+                            const url = createObjectURL(blob);
+                            urls[trade.voiceNoteId] = url;
+                        }
+                    } catch (error) {
+                        console.error('Error loading voice note from DB:', error);
+                    }
+                }
+            }
+            setVoiceUrls(urls);
+        };
+
+        if (trades.length > 0) loadVoiceNotes();
+    }, [trades]);
+
+    useEffect(() => {
+        return () => {
+            Object.values(voiceUrls).forEach(url => revokeObjectURL(url));
+        };
+    }, [voiceUrls]);
+
     const openDialog = () => {
         setFormData({ status: 'none', image: '', notes: '' });
         setSelectedFiles(null);
         setEditingTradeId(null);
+        setVoiceBlob(null);
         setShowDialog(true);
     };
 
-    const openEditDialog = (tradeId: string) => {
+    const openEditDialog = async (tradeId: string) => {
         const trade = trades.find(t => t.id === tradeId);
         if (!trade) return;
 
@@ -223,12 +254,26 @@ export default function Home() {
         });
         setSelectedFiles(null);
         setEditingTradeId(tradeId);
+
+        if (trade.voiceNoteId) {
+            try {
+                const blob = await getVoiceNoteFromDB(trade.voiceNoteId);
+                setVoiceBlob(blob);
+            } catch (err) {
+                console.error('Error loading voice note:', err);
+                setVoiceBlob(null);
+            }
+        } else {
+            setVoiceBlob(null);
+        }
+
         setShowDialog(true);
     };
 
     const closeDialog = () => {
         setShowDialog(false);
         setEditingTradeId(null);
+        setVoiceBlob(null);
         revokeObjectURL(formData.image);
     };
 
@@ -412,6 +457,25 @@ export default function Home() {
                 }
             }
 
+            let finalVoiceNoteId = tradeToEdit.voiceNoteId || null;
+            if (voiceBlob) {
+                if (!finalVoiceNoteId) {
+                    finalVoiceNoteId = `voice_${editingTradeId}`;
+                }
+                try {
+                    await saveVoiceNoteToDB(finalVoiceNoteId, voiceBlob);
+                } catch (err) {
+                    console.error('Error saving voice note to DB:', err);
+                }
+            } else if (tradeToEdit.voiceNoteId) {
+                try {
+                    await deleteVoiceNoteFromDB(tradeToEdit.voiceNoteId);
+                } catch (err) {
+                    console.error('Error deleting voice note from DB:', err);
+                }
+                finalVoiceNoteId = null;
+            }
+
             setTrades(prev => prev.map(trade =>
                 trade.id === editingTradeId
                     ? {
@@ -420,6 +484,7 @@ export default function Home() {
                         notes: formData.notes,
                         imageId: nextImageIds.length > 0 ? nextImageIds[0] : null,
                         images: nextImageIds.length > 0 ? nextImageIds : (trade as any).images || (trade.imageId ? [trade.imageId] : []),
+                        voiceNoteId: finalVoiceNoteId,
                       }
                     : trade,
             ));
@@ -466,6 +531,16 @@ export default function Home() {
             imageId = images[0] || null;
         }
 
+        let voiceNoteId: string | null = null;
+        if (voiceBlob) {
+            voiceNoteId = `voice_${tradeId}`;
+            try {
+                await saveVoiceNoteToDB(voiceNoteId, voiceBlob);
+            } catch (error) {
+                console.error('Error saving voice note to DB:', error);
+            }
+        }
+
         const newTrade: Trade = {
             id: tradeId,
             date: today,
@@ -474,7 +549,8 @@ export default function Home() {
             images: images,
             notes: formData.notes,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            createdAt: Date.now()
+            createdAt: Date.now(),
+            voiceNoteId: voiceNoteId
         };
 
         setTrades(prevTrades => [...prevTrades, newTrade]);
@@ -526,6 +602,14 @@ export default function Home() {
                     } catch (error) {
                         console.error('Error deleting image from DB:', error);
                     }
+                }
+            }
+
+            if (tradeToDelete.voiceNoteId) {
+                try {
+                    await deleteVoiceNoteFromDB(tradeToDelete.voiceNoteId);
+                } catch (error) {
+                    console.error('Error deleting voice note from DB:', error);
                 }
             }
         }
@@ -758,6 +842,7 @@ export default function Home() {
                     <JournalView
                         journalTradesByDate={journalTradesByDate}
                         imageUrls={imageUrls}
+                        voiceUrls={voiceUrls}
                         deleteTrade={deleteTrade}
                         onEditTrade={openEditDialog}
                         handleImageClick={openFullScreenById}
@@ -777,6 +862,8 @@ export default function Home() {
                         closeDialog={closeDialog}
                         setSelectedFiles={setSelectedFiles}
                         isEditing={Boolean(editingTradeId)}
+                        onVoiceNoteChange={setVoiceBlob}
+                        initialVoiceBlob={voiceBlob}
                     />
                 )}
 
