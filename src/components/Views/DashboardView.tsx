@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import styled from 'styled-components';
 import { Copy, Star, Award, X, ArrowLeft, ChevronDown, Heart, MessageSquare, ShoppingCart, Download } from 'lucide-react';
 import {
     ComparisonTableWrapper,
@@ -21,6 +22,169 @@ import {
     CodeBtn
 } from './View.styles';
 import writeText from '../../lib/utils/clipboard';
+
+const ExtensionBanner = styled.div`
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 24px;
+    margin-bottom: 32px;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background:
+        radial-gradient(circle at top left, rgba(59, 130, 246, 0.22), transparent 34%),
+        linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.78));
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+
+    @media (max-width: 720px) {
+        display: grid;
+        gap: 18px;
+        padding: 18px;
+        border-radius: 20px;
+    }
+`;
+
+const ExtensionCloseButton = styled.button`
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+
+    @media (max-width: 720px) {
+        top: 10px;
+        right: 10px;
+    }
+`;
+
+const ExtensionContent = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+    flex: 1 1 400px;
+    padding-right: 28px;
+
+    @media (max-width: 720px) {
+        align-items: flex-start;
+        gap: 14px;
+        padding-right: 36px;
+    }
+`;
+
+const ExtensionIcon = styled.div`
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+    flex: 0 0 auto;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    @media (max-width: 420px) {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+    }
+`;
+
+const ExtensionTitle = styled.h3`
+    color: white;
+    margin: 0 0 6px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    @media (max-width: 420px) {
+        font-size: 1rem;
+    }
+`;
+
+const ExtensionBadge = styled.span`
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: rgba(74, 222, 128, 0.12);
+    color: #4ade80;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(74, 222, 128, 0.25);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+`;
+
+const ExtensionDescription = styled.p`
+    color: rgba(255, 255, 255, 0.7);
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+
+    @media (max-width: 420px) {
+        font-size: 0.82rem;
+    }
+`;
+
+const ExtensionDownloadLink = styled.a`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: white;
+    color: #0f172a;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.15);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    flex: 0 0 auto;
+
+    @media (max-width: 720px) {
+        width: 100%;
+        padding: 13px 16px;
+    }
+`;
+
+const ExtensionStoreIcon = styled.span`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border-radius: 6px;
+    padding: 2px;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+
+    img {
+        object-fit: contain;
+        display: block;
+    }
+`;
 
 const GoldTrophy = () => (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -228,106 +392,41 @@ const DashboardView: React.FC = () => {
     return (
         <div style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto' }}>
             {showExtensionBanner && (
-                <div style={{
-                    position: 'relative',
-                    background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(14, 165, 233, 0.1) 50%, rgba(2, 6, 23, 0.4) 100%)',
-                    border: '1px solid rgba(59, 130, 246, 0.25)',
-                    borderRadius: '20px',
-                    padding: '24px 32px',
-                    marginBottom: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '24px',
-                    flexWrap: 'wrap',
-                    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.1)',
-                    backdropFilter: 'blur(10px)',
-                }}>
-                    <button
+                <ExtensionBanner>
+                    <ExtensionCloseButton
                         type="button"
                         onClick={dismissExtensionBanner}
-                        style={{
-                            position: 'absolute',
-                            top: '12px',
-                            right: '12px',
-                            background: 'transparent',
-                            border: 'none',
-                            color: 'rgba(255, 255, 255, 0.4)',
-                            cursor: 'pointer',
-                            padding: '4px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            borderRadius: '50%',
-                            transition: 'all 0.2s ease',
-                        }}
                         aria-label="Dismiss banner"
                     >
                         <X size={16} />
-                    </button>
+                    </ExtensionCloseButton>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: '1 1 400px' }}>
-                        <div style={{
-                            width: '54px',
-                            height: '54px',
-                            borderRadius: '16px',
-                            overflow: 'hidden',
-                            boxShadow: '0 8px 20px rgba(59, 130, 246, 0.3)',
-                            flexShrink: 0
-                        }}>
-                            <img src="/icon.png" alt="Extension icon" width={54} height={54} style={{ objectFit: 'cover', display: 'block', width: '100%', height: '100%' }} />
-                        </div>
+                    <ExtensionContent>
+                        <ExtensionIcon>
+                            <img src="/icon.png" alt="Extension icon" width={54} height={54} />
+                        </ExtensionIcon>
                         <div>
-                            <h3 style={{ color: 'white', margin: '0 0 6px', fontSize: '1.2rem', fontWeight: 700, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <ExtensionTitle>
                                 Futures Position Sizer
-                                <span style={{
-                                    fontSize: '0.72rem',
-                                    fontWeight: 600,
-                                    background: 'rgba(74, 222, 128, 0.12)',
-                                    color: '#4ade80',
-                                    padding: '2px 8px',
-                                    borderRadius: '999px',
-                                    border: '1px solid rgba(74, 222, 128, 0.25)',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.04em'
-                                }}>
-                                    Now Live
-                                </span>
-                            </h3>
-                            <p style={{ color: 'rgba(255,255,255,0.7)', margin: 0, fontSize: '0.9rem', lineHeight: '1.4' }}>
+                                <ExtensionBadge>Now Live</ExtensionBadge>
+                            </ExtensionTitle>
+                            <ExtensionDescription>
                                 Calculate lot sizes and manage risk for futures prop firms — now available on the Chrome Web Store.
-                            </p>
+                            </ExtensionDescription>
                         </div>
-                    </div>
+                    </ExtensionContent>
 
-                    <a
+                    <ExtensionDownloadLink
                         href="https://chromewebstore.google.com/detail/futures-position-sizer/hakpjcngpemngakpladpopboiidkldhn?authuser=0&hl=en-GB"
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            background: 'white',
-                            color: '#0f172a',
-                            padding: '12px 24px',
-                            borderRadius: '12px',
-                            fontWeight: 700,
-                            fontSize: '0.9rem',
-                            border: '1px solid rgba(255, 255, 255, 0.3)',
-                            cursor: 'pointer',
-                            textDecoration: 'none',
-                            boxShadow: '0 4px 16px rgba(255, 255, 255, 0.15)',
-                            transition: 'all 0.2s ease',
-                            whiteSpace: 'nowrap',
-                        }}
                     >
-                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'white', borderRadius: '6px', padding: '2px', width: '22px', height: '22px', flexShrink: 0 }}>
-                            <img src="/home-hero.svg" alt="Chrome Web Store" width={25} height={25} style={{ objectFit: 'contain', display: 'block' }} />
-                        </span>
+                        <ExtensionStoreIcon>
+                            <img src="/home-hero.svg" alt="Chrome Web Store" width={25} height={25} />
+                        </ExtensionStoreIcon>
                         <span>Download from Store</span>
-                    </a>
-                </div>
+                    </ExtensionDownloadLink>
+                </ExtensionBanner>
             )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
