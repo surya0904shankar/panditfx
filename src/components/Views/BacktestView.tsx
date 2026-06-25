@@ -13,6 +13,7 @@ import {
     Plus,
     Save,
     Search,
+    SlidersHorizontal,
     Star,
     Trash2,
     X,
@@ -208,6 +209,7 @@ const BacktestView: React.FC = () => {
     const [resultFilter, setResultFilter] = useState<ResultFilter>('all');
     const [sortMode, setSortMode] = useState<SortMode>('newest');
     const [search, setSearch] = useState('');
+    const [showMobileFilters, setShowMobileFilters] = useState(false);
     const [showEntryModal, setShowEntryModal] = useState(false);
     const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
     const [detailsEntryId, setDetailsEntryId] = useState<string | null>(null);
@@ -596,24 +598,26 @@ const BacktestView: React.FC = () => {
     return (
         <BacktestShell>
             <BacktestHeader>
-                <ControlCluster>
-                    <ControlLabel>Template</ControlLabel>
-                    <TemplateSelect value={selectedTemplateId} onChange={event => setSelectedTemplateId(event.target.value)}>
-                        <option value="all">All templates</option>
-                        {templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
-                    </TemplateSelect>
-                </ControlCluster>
-                <HeaderActions>
-                    <GhostButton type="button" onClick={exportBacktestToExcel}>
-                        <Download size={16} /> Export Excel
-                    </GhostButton>
-                    <GhostButton type="button" onClick={() => setShowTemplates(true)}>
-                        <LayoutTemplate size={16} /> Manage Templates
-                    </GhostButton>
-                    <PrimaryButton type="button" onClick={() => openAddEntry()}>
-                        <Plus size={16} /> Add Backtest Entry
-                    </PrimaryButton>
-                </HeaderActions>
+                <HeaderControlRow>
+                    <ControlCluster>
+                        <ControlLabel>Template</ControlLabel>
+                        <TemplateSelect value={selectedTemplateId} onChange={event => setSelectedTemplateId(event.target.value)}>
+                            <option value="all">All templates</option>
+                            {templates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}
+                        </TemplateSelect>
+                    </ControlCluster>
+                    <HeaderIconActions>
+                        <IconOnlyButton type="button" onClick={() => setShowTemplates(true)} aria-label="Manage templates" title="Manage templates">
+                            <LayoutTemplate size={17} />
+                        </IconOnlyButton>
+                        <IconOnlyButton type="button" onClick={() => openAddEntry()} aria-label="Add entry" title="Add entry">
+                            <Plus size={17} />
+                        </IconOnlyButton>
+                        <IconOnlyButton type="button" onClick={exportBacktestToExcel} aria-label="Export Excel" title="Export Excel">
+                            <Download size={17} />
+                        </IconOnlyButton>
+                    </HeaderIconActions>
+                </HeaderControlRow>
             </BacktestHeader>
 
             <StatsGrid>
@@ -630,15 +634,26 @@ const BacktestView: React.FC = () => {
                     <Search size={16} />
                     <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search notes, tags, or fields" />
                 </SearchBox>
-                <InputSelect value={resultFilter} onChange={event => setResultFilter(event.target.value as ResultFilter)}>
-                    <option value="all">All results</option>
-                    <option value="win">Wins</option>
-                    <option value="loss">Losses</option>
-                </InputSelect>
-                <InputSelect value={sortMode} onChange={event => setSortMode(event.target.value as SortMode)}>
-                    <option value="newest">Newest first</option>
-                    <option value="oldest">Oldest first</option>
-                </InputSelect>
+                <MobileFilterButton
+                    type="button"
+                    aria-label="Show filters"
+                    title="Filters"
+                    $active={showMobileFilters}
+                    onClick={() => setShowMobileFilters(prev => !prev)}
+                >
+                    <SlidersHorizontal size={17} />
+                </MobileFilterButton>
+                <FilterControls $open={showMobileFilters}>
+                    <InputSelect value={resultFilter} onChange={event => setResultFilter(event.target.value as ResultFilter)}>
+                        <option value="all">All results</option>
+                        <option value="win">Wins</option>
+                        <option value="loss">Losses</option>
+                    </InputSelect>
+                    <InputSelect value={sortMode} onChange={event => setSortMode(event.target.value as SortMode)}>
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                    </InputSelect>
+                </FilterControls>
             </FilterBar>
 
             <TableWrap>
@@ -826,23 +841,21 @@ const BacktestShell = styled.div`
 `;
 
 const BacktestHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: end;
+  display: grid;
+  gap: 12px;
   margin-bottom: 20px;
-
-  @media (max-width: 820px) {
-    flex-direction: column;
-    align-items: stretch;
-  }
 `;
 
-const HeaderActions = styled.div`
-  display: flex;
+const HeaderControlRow = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+`;
+
+const HeaderIconActions = styled.div`
+  display: flex;
+  gap: 8px;
 `;
 
 const ControlCluster = styled.div`
@@ -859,7 +872,7 @@ const ControlLabel = styled.div`
 `;
 
 const buttonBase = `
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 10px 14px;
   min-height: 40px;
   display: inline-flex;
@@ -897,6 +910,12 @@ const GhostButton = styled.button`
   }
 `;
 
+const IconOnlyButton = styled(GhostButton)`
+  width: 42px;
+  min-width: 42px;
+  padding: 0;
+`;
+
 const StatsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -908,7 +927,8 @@ const StatsGrid = styled.div`
   }
 
   @media (max-width: 640px) {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 `;
 
@@ -918,12 +938,23 @@ const StatCard = styled.div`
   border-radius: 8px;
   padding: 16px;
   backdrop-filter: blur(12px);
+  text-align: center;
+  display: grid;
+  place-items: center;
+
+  @media (max-width: 420px) {
+    padding: 12px 8px;
+  }
 `;
 
 const StatValue = styled.div`
   color: white;
   font-size: 1.35rem;
   font-weight: 850;
+
+  @media (max-width: 420px) {
+    font-size: 1.08rem;
+  }
 `;
 
 const StatLabel = styled.div`
@@ -931,23 +962,40 @@ const StatLabel = styled.div`
   font-size: 0.76rem;
   font-weight: 700;
   margin-top: 4px;
+
+  @media (max-width: 420px) {
+    font-size: 0.64rem;
+  }
 `;
 
 const FilterBar = styled.div`
   display: grid;
-  grid-template-columns: 1fr 180px 180px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   margin-bottom: 18px;
+  align-items: center;
 
   @media (max-width: 820px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+`;
+
+const FilterControls = styled.div<{ $open: boolean }>`
+  display: grid;
+  grid-template-columns: 180px 180px;
+  gap: 10px;
+
+  @media (max-width: 820px) {
+    grid-column: 1 / -1;
     grid-template-columns: 1fr;
+    display: ${props => props.$open ? 'grid' : 'none'};
   }
 `;
 
 const inputStyles = `
   width: 100%;
   min-height: 42px;
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid rgba(255,255,255,0.1);
   background: rgba(255,255,255,0.045);
   color: white;
@@ -975,6 +1023,7 @@ const TextArea = styled.textarea`
 
 const InputSelect = styled.select`
   ${inputStyles}
+  padding-right: 34px;
 
   option {
     background: #0b0f14;
@@ -991,6 +1040,7 @@ const SearchBox = styled.label`
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 
   input {
     width: 100%;
@@ -999,6 +1049,16 @@ const SearchBox = styled.label`
     outline: none;
     color: white;
     font: inherit;
+  }
+`;
+
+const MobileFilterButton = styled(IconOnlyButton)<{ $active: boolean }>`
+  display: none;
+
+  @media (max-width: 820px) {
+    display: inline-flex;
+    background: ${props => props.$active ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.05)'};
+    border-color: ${props => props.$active ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.1)'};
   }
 `;
 
@@ -1102,25 +1162,77 @@ const ModalOverlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(2, 6, 23, 0.72);
-  backdrop-filter: blur(18px);
+  background: rgba(2, 6, 23, 0.58);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 18px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+
+  @media (max-width: 640px) {
+    align-items: center;
+    padding: 12px;
+    background: rgba(2, 6, 23, 0.78);
+  }
 `;
 
 const ModalCard = styled.div`
   width: min(720px, 100%);
   max-height: calc(var(--vh, 1vh) * 100 - 36px);
   overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
   border: 1px solid rgba(255,255,255,0.1);
-  background: linear-gradient(135deg, rgba(24,24,27,0.94), rgba(8,8,10,0.9));
-  border-radius: 8px;
-  padding: 28px;
-  box-shadow: 0 24px 70px rgba(0,0,0,0.58);
+  background:
+    linear-gradient(
+      135deg,
+      rgba(24, 24, 27, 0.82),
+      rgba(10, 10, 12, 0.7)
+    );
+  border-radius: 24px;
+  padding: 40px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at top left, rgba(255, 255, 255, 0.12), transparent 38%),
+      radial-gradient(circle at bottom right, rgba(56, 189, 248, 0.08), transparent 42%);
+    pointer-events: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), transparent 45%);
+    pointer-events: none;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 640px) {
+    max-height: calc(var(--vh, 1vh) * 100 - 24px);
+    padding: 24px 20px 28px;
+    border-radius: 24px;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(135deg, rgba(24, 24, 27, 0.9), rgba(10, 10, 12, 0.86));
+  }
 `;
 
 const TemplateManager = styled(ModalCard)`
@@ -1133,17 +1245,28 @@ const CloseButton = styled.button`
   right: 14px;
   width: 34px;
   height: 34px;
-  border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14);
   background: rgba(255,255,255,0.06);
   color: white;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.24);
+  }
 `;
 
 const ModalTitle = styled.h2`
   margin: 0;
   color: white;
-  font-size: 1.35rem;
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 `;
 
 const ModalSubtitle = styled.div`
@@ -1170,9 +1293,10 @@ const FormGroup = styled.div<{ $wide?: boolean }>`
 
 const Label = styled.label`
   color: rgba(255,255,255,0.6);
-  font-size: 0.76rem;
-  font-weight: 850;
+  font-size: 0.78rem;
+  font-weight: 800;
   text-transform: uppercase;
+  letter-spacing: 0.05em;
 `;
 
 const BooleanGroup = styled.div`
@@ -1190,7 +1314,7 @@ const ChoiceButton = styled.button<{ $active: boolean }>`
 
 const UploadZone = styled.button`
   min-height: 132px;
-  border-radius: 8px;
+  border-radius: 16px;
   border: 1px dashed rgba(255,255,255,0.18);
   background: rgba(255,255,255,0.035);
   color: rgba(255,255,255,0.62);
@@ -1200,6 +1324,13 @@ const UploadZone = styled.button`
   gap: 8px;
   overflow: hidden;
   cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: rgba(255,255,255,0.055);
+    border-color: rgba(255,255,255,0.28);
+    color: white;
+  }
 `;
 
 const HiddenFile = styled.input`
@@ -1218,6 +1349,15 @@ const ModalActions = styled.div`
   justify-content: flex-end;
   gap: 10px;
   margin-top: 20px;
+
+  @media (max-width: 520px) {
+    display: grid;
+    grid-template-columns: 1fr;
+
+    button {
+      width: 100%;
+    }
+  }
 `;
 
 const TemplateLayout = styled.div`
@@ -1261,11 +1401,22 @@ const TemplateListItem = styled.div<{ $active: boolean }>`
     font-size: 0.78rem;
     margin-top: 3px;
   }
+
+  @media (max-width: 520px) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 `;
 
 const TemplateActions = styled.div`
   display: flex;
   gap: 6px;
+
+  @media (max-width: 520px) {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
 `;
 
 const TemplateEditor = styled.div`
@@ -1314,6 +1465,15 @@ const TemplateEditorActions = styled.div`
   justify-content: flex-end;
   gap: 10px;
   flex-wrap: wrap;
+
+  @media (max-width: 520px) {
+    display: grid;
+    grid-template-columns: 1fr;
+
+    button {
+      width: 100%;
+    }
+  }
 `;
 
 const DetailImage = styled.img`
