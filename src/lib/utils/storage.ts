@@ -26,6 +26,8 @@ export const setJSON = (key: string, value: unknown): void => {
 
 export const TEMPLATE_STORAGE_KEY = 'tradeNoteTemplates';
 export const TRADING_JOURNAL_KEY = 'tradingJournal';
+export const BACKTEST_TEMPLATES_KEY = 'panditfxBacktestTemplates';
+export const BACKTEST_ENTRIES_KEY = 'panditfxBacktestEntries';
 export const TRADING_PNL_KEY = 'tradingPnL';
 export const APP_THEME_KEY = 'appTheme';
 export const JOURNAL_LAYOUT_KEY = 'journalLayout';

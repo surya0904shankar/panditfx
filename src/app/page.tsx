@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Header, { ViewMode } from '../components/Header/Header';
+import Header, { JournalWorkspaceMode, ViewMode } from '../components/Header/Header';
 import DashboardView from '../components/Views/DashboardView';
 import JournalView from '../components/Views/JournalView';
 import TradeDialog from '../components/TradeDialog/TradeDialog';
@@ -32,6 +32,7 @@ export default function Home() {
         const savedViewMode = getJSON<ViewMode>(VIEW_MODE_KEY);
         return savedViewMode === 'table' || savedViewMode === 'post' ? savedViewMode : 'table';
     });
+    const [journalWorkspaceMode, setJournalWorkspaceMode] = useState<JournalWorkspaceMode>('journal');
     const [showDialog, setShowDialog] = useState(false);
     const [editingTradeId, setEditingTradeId] = useState<string | null>(null);
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
@@ -832,6 +833,8 @@ export default function Home() {
                 <Header
                     viewMode={viewMode}
                     setViewMode={setViewMode}
+                    journalWorkspaceMode={journalWorkspaceMode}
+                    setJournalWorkspaceMode={setJournalWorkspaceMode}
                     openDialog={openDialog}
                     onOpenSettings={() => setShowSettings(true)}
                 />
@@ -840,6 +843,7 @@ export default function Home() {
                     <DashboardView />
                 ) : viewMode === 'post' ? (
                     <JournalView
+                        workspaceMode={journalWorkspaceMode}
                         journalTradesByDate={journalTradesByDate}
                         imageUrls={imageUrls}
                         voiceUrls={voiceUrls}

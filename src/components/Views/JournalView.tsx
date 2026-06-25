@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Trade } from '@/types';
 import { getJSON, setJSON, JOURNAL_LAYOUT_KEY } from '@/lib/utils/storage';
-import { Trash2, ZoomIn, FileText, Zap, Pencil, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { Trash2, FileText, Zap, Pencil, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import VoicePlayer from '../VoiceReflection/VoicePlayer';
+import BacktestView from './BacktestView';
+import { JournalWorkspaceMode } from '../Header/Header';
 import {
     JournalPostsContainer,
     PostCard,
@@ -10,7 +12,6 @@ import {
     StatusIndicator,
     PostContent,
     ImageSection,
-    ImageOverlay,
     PostImage,
     NotesSection,
     NotesHeader,
@@ -24,6 +25,7 @@ import {
 } from './View.styles';
 
 interface JournalViewProps {
+    workspaceMode: JournalWorkspaceMode;
     journalTradesByDate: { date: string; trades: Trade[] }[];
     imageUrls: Record<string, string>;
     voiceUrls: Record<string, string>;
@@ -36,6 +38,7 @@ interface JournalViewProps {
 }
 
 const JournalView: React.FC<JournalViewProps> = ({
+    workspaceMode,
     journalTradesByDate,
     imageUrls,
     voiceUrls,
@@ -69,8 +72,8 @@ const JournalView: React.FC<JournalViewProps> = ({
     
 
     return (
-        <div style={{ width: '100%', maxWidth: journalLayout === 'grid3' ? '1480px' : journalLayout === 'grid' ? '1120px' : '800px', margin: '0 auto' }}>
-            {journalTradesByDate.length > 0 && (
+        <div style={{ width: '100%', maxWidth: workspaceMode === 'backtest' ? '1480px' : journalLayout === 'grid3' ? '1480px' : journalLayout === 'grid' ? '1120px' : '800px', margin: '0 auto' }}>
+            {workspaceMode === 'journal' && journalTradesByDate.length > 0 && (
                 <JournalToolbar>
                     <ViewSwitch>
                         <ViewSwitchButton
@@ -98,6 +101,10 @@ const JournalView: React.FC<JournalViewProps> = ({
                 </JournalToolbar>
             )}
 
+            {workspaceMode === 'backtest' ? (
+                <BacktestView />
+            ) : (
+                <>
             {journalTradesByDate.map((day) => (
                 <div key={day.date} style={{ marginBottom: '60px' }}>
                     <h3 style={{
@@ -322,6 +329,8 @@ const JournalView: React.FC<JournalViewProps> = ({
                         Add your first journal entry to get started!
                     </p>
                 </div>
+            )}
+                </>
             )}
         </div>
     );

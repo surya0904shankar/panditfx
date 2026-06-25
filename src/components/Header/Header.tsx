@@ -1,5 +1,5 @@
 import React from 'react';
-import { Grid, List, Plus } from 'lucide-react';
+import { BarChart3, List, Plus } from 'lucide-react';
 import {
     HeaderRow,
     Title,
@@ -13,15 +13,30 @@ import {
 import { Settings } from 'lucide-react';
 
 export type ViewMode = 'table' | 'post';
+export type JournalWorkspaceMode = 'journal' | 'backtest';
 
 interface HeaderProps {
     viewMode: ViewMode;
     setViewMode: (mode: ViewMode) => void;
+    journalWorkspaceMode: JournalWorkspaceMode;
+    setJournalWorkspaceMode: (mode: JournalWorkspaceMode) => void;
     openDialog: () => void;
     onOpenSettings: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ viewMode, setViewMode, openDialog, onOpenSettings }) => {
+const Header: React.FC<HeaderProps> = ({
+    viewMode,
+    setViewMode,
+    journalWorkspaceMode,
+    setJournalWorkspaceMode,
+    openDialog,
+    onOpenSettings,
+}) => {
+    const openWorkspace = (mode: JournalWorkspaceMode) => {
+        setJournalWorkspaceMode(mode);
+        setViewMode('post');
+    };
+
     return (
         <HeaderRow>
             <Title onClick={() => setViewMode('table')}>
@@ -33,15 +48,22 @@ const Header: React.FC<HeaderProps> = ({ viewMode, setViewMode, openDialog, onOp
             <ControlsContainer>
                 <ViewToggle>
                     <ToggleButton
-                        $active={viewMode === 'post'}
-                        onClick={() => setViewMode('post')}
+                        $active={viewMode === 'post' && journalWorkspaceMode === 'journal'}
+                        onClick={() => openWorkspace('journal')}
                     >
                         <List size={18} />
                         <span>Journal</span>
                     </ToggleButton>
+                    <ToggleButton
+                        $active={viewMode === 'post' && journalWorkspaceMode === 'backtest'}
+                        onClick={() => openWorkspace('backtest')}
+                    >
+                        <BarChart3 size={18} />
+                        <span>Backtest</span>
+                    </ToggleButton>
                 </ViewToggle>
 
-                <AddJournalButton onClick={openDialog}>
+                <AddJournalButton onClick={openDialog} title="Add journal entry">
                     <Plus size={20} />
                     
                 </AddJournalButton>
