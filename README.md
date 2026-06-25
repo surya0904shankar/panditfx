@@ -1,22 +1,194 @@
-# React + Vite
+# PanditFX
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> A modern trading journal and backtesting platform built for traders who want to improve through data, psychology, and consistency.
 
-Currently, two official plugins are available:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
 
-## React Compiler
+## Overview
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+PanditFX is designed to help traders build discipline instead of chasing profits.
 
-## Expanding the ESLint configuration
+The platform combines a powerful trading journal with a customizable backtesting system so every trader can analyze their own strategy, track execution, and improve decision making over time.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
 
-## Neon setup
+## Features
 
-If you want to store parsed user-agent data in Neon, copy [.env.local.example](.env.local.example) to `.env.local` and set `DATABASE_URL` to your Neon connection string.
+### Trading Journal
 
-Apply the SQL migration in [sql/001_create_trade_user_agent_data.sql](sql/001_create_trade_user_agent_data.sql) to create the `trade_user_agent_data` table.
+- Clean and minimal interface
+- Daily journal entries
+- Upload chart screenshots
+- Trade notes
+- Voice reflections
+- Edit & delete journal entries
+- List, Grid and 3-Grid layouts
+- Fast search
+- Beautiful timeline view
+
+---
+
+### Backtesting
+
+- Create unlimited strategy templates
+- Fully customizable columns
+- Add your own metrics
+- Trade statistics dashboard
+- Win Rate
+- Average RR
+- Total RR
+- Wins / Losses
+- Search trades
+- Filter results
+- Sort trades
+- Import & Export templates
+
+---
+
+### Custom Templates
+
+Every trader trades differently.
+
+PanditFX allows you to create your own template instead of forcing predefined fields.
+
+Example fields:
+
+- HTF Bias
+- Liquidity Sweep
+- Confirmation Candle
+- EMA Trend
+- Entry Model
+- Session
+- News
+- RR
+- Result
+- Psychology
+- Notes
+
+Or create completely custom fields.
+
+---
+
+## Why PanditFX?
+
+Most journals focus only on PnL.
+
+PanditFX focuses on your process.
+
+Improve by reviewing:
+
+- Execution
+- Mistakes
+- Psychology
+- Consistency
+- Strategy performance
+
+Because consistency creates profitability.
+
+---
+
+## Current Modules
+
+- Trading Journal
+- Backtesting
+- Strategy Templates
+- Statistics Dashboard
+- Search & Filters
+- Voice Reflection
+- Screenshot Management
+
+---
+
+## Planned Features
+
+- Trade Replay
+- TradingView Lightweight Charts Replay
+- Calendar Analytics
+- Advanced Statistics
+- AI Trade Review
+- Strategy Comparison
+- Tags & Categories
+- Multi-device Sync
+- Cloud Backup
+- Performance Heatmaps
+- Session Analytics
+- Risk Analytics
+- Trade Checklist
+- Weekly Reports
+- Monthly Reports
+- CSV Import & Export
+
+---
+
+## Screenshots
+
+### Trading Journal
+
+<img src="./screenshots/journal.png" width="900">
+
+### Backtesting
+
+<img src="./screenshots/backtest.png" width="900">
+
+---
+
+## Built For
+
+- Forex Traders
+- Futures Traders
+- Crypto Traders
+- Options Traders
+- Swing Traders
+- Scalpers
+- Prop Firm Traders
+
+---
+
+## Philosophy
+
+> "Don't focus on making money.
+>
+> Focus on becoming a better trader.
+>
+> Money follows consistency."
+
+---
+
+## Roadmap
+
+- [x] Trading Journal
+- [x] Backtesting
+- [x] Strategy Templates
+- [x] Statistics Dashboard
+- [x] Voice Reflection
+- [ ] Replay Mode
+- [ ] Calendar Analytics
+- [ ] AI Review
+- [ ] Cloud Sync
+- [ ] Mobile App
+
+---
+
+## Contributing
+
+Contributions, ideas, and feature requests are always welcome.
+
+Feel free to open an Issue or submit a Pull Request.
+
+---
+
+## License
+
+MIT License
+
+---
+
+## Author
+
+**Ayush Pandit**
+
+GitHub: https://github.com/ayushpanditmoto
+
+---
+
+⭐ If you like this project, consider giving it a star.
