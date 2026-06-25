@@ -97,6 +97,8 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     const streamRef = useRef<MediaStream | null>(null);
     const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const progressRef = useRef<HTMLInputElement | null>(null);
+    const isSeekingRef = useRef(false);
 
     /* build audio URL whenever blob changes */
     useEffect(() => {
@@ -112,8 +114,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     /* update progress bar CSS variable for gradient track */
     const updateProgressVar = useCallback((val: number, max: number) => {
         const pct = max > 0 ? (val / max) * 100 : 0;
-        const el = document.getElementById('vr-progress-bar') as HTMLInputElement | null;
-        if (el) el.style.setProperty('--val', `${pct}%`);
+        progressRef.current?.style.setProperty('--val', `${pct}%`);
     }, []);
 
     /* audio element event wiring */
@@ -138,6 +139,7 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
         };
 
         const onTime = () => {
+            if (isSeekingRef.current) return;
             setCurrentTime(audio.currentTime);
             const d = isFinite(audio.duration) ? audio.duration : duration;
             updateProgressVar(audio.currentTime, d || 1);
@@ -293,13 +295,16 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
     };
 
     /* ── seek ── */
-    const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const seekTo = (value: number) => {
         const audio = audioRef.current;
         if (!audio) return;
-        const val = parseFloat(e.target.value);
-        audio.currentTime = val;
-        setCurrentTime(val);
-        updateProgressVar(val, duration);
+        audio.currentTime = value;
+        setCurrentTime(value);
+        updateProgressVar(value, duration);
+    };
+
+    const handleSeek = (e: React.FormEvent<HTMLInputElement> | React.ChangeEvent<HTMLInputElement>) => {
+        seekTo(parseFloat(e.currentTarget.value));
     };
 
     /* hidden audio element always in the DOM */
@@ -450,13 +455,27 @@ const VoiceReflection: React.FC<VoiceReflectionProps> = ({
                     <ProgressWrap>
                         <ProgressBar
                             id="vr-progress-bar"
+                            ref={progressRef}
                             type="range"
                             min={0}
                             max={isFinite(duration) ? duration : 0}
                             step={0.01}
                             value={currentTime}
+                            onInput={handleSeek}
                             onChange={handleSeek}
-                            onTouchStart={(e) => e.stopPropagation()}
+                            onPointerDown={() => { isSeekingRef.current = true; }}
+                            onPointerUp={(event) => {
+                                seekTo(parseFloat((event.currentTarget as HTMLInputElement).value));
+                                isSeekingRef.current = false;
+                            }}
+                            onTouchStart={(e) => {
+                                e.stopPropagation();
+                                isSeekingRef.current = true;
+                            }}
+                            onTouchEnd={(event) => {
+                                seekTo(parseFloat((event.currentTarget as HTMLInputElement).value));
+                                isSeekingRef.current = false;
+                            }}
                             aria-label="Audio seek"
                         />
                         <TimeMeta>

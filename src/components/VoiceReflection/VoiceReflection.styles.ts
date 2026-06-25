@@ -74,6 +74,10 @@ export const VoiceCard = styled.div`
   button, input[type="range"], label {
     touch-action: manipulation;
   }
+
+  input[type="range"] {
+    touch-action: none;
+  }
   /* ================================ */
 
   @media (max-width: 480px) {
@@ -300,6 +304,11 @@ export const AudioPlayerRow = styled.div`
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 14px 16px;
+
+  @media (max-width: 480px) {
+    gap: 10px;
+    padding: 12px;
+  }
 `;
 
 export const PlayPauseButton = styled.button<{ $playing?: boolean }>`
@@ -333,6 +342,7 @@ export const PlayPauseButton = styled.button<{ $playing?: boolean }>`
 
 export const ProgressWrap = styled.div`
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -340,22 +350,28 @@ export const ProgressWrap = styled.div`
 
 export const ProgressBar = styled.input`
   width: 100%;
-  height: 4px;
+  height: 24px;
   border-radius: 2px;
   appearance: none;
   -webkit-appearance: none;
+  background-color: transparent;
   background: linear-gradient(
     to right,
     rgba(139, 92, 246, 0.7) var(--val, 0%),
     rgba(255, 255, 255, 0.1) var(--val, 0%)
   );
+  background-size: 100% 4px;
+  background-repeat: no-repeat;
+  background-position: center;
   cursor: pointer;
   outline: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 12px;
-    height: 12px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: #8b5cf6;
     cursor: pointer;

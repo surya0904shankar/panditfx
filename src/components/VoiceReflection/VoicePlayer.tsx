@@ -20,6 +20,11 @@ const PlayerContainer = styled.div`
   margin-top: 12px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+
+  @media (max-width: 480px) {
+    padding: 12px;
+    gap: 10px;
+  }
 `;
 
 const PlayButton = styled.button<{ $playing: boolean }>`
@@ -49,6 +54,7 @@ const PlayButton = styled.button<{ $playing: boolean }>`
 
 const TrackInfo = styled.div`
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -66,28 +72,46 @@ const TimelineContainer = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 `;
 
 const SeekSlider = styled.input`
   flex: 1;
-  height: 3px;
+  min-width: 0;
+  height: 22px;
   border-radius: 2px;
   appearance: none;
   -webkit-appearance: none;
+  background-color: transparent;
   background: linear-gradient(
     to right,
     rgba(139, 92, 246, 0.7) var(--val, 0%),
     rgba(255, 255, 255, 0.1) var(--val, 0%)
   );
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
+  background-position: center;
   cursor: pointer;
   outline: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 
   &::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 10px;
-    height: 10px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     background: #8b5cf6;
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(139, 92, 246, 0.5);
+  }
+
+  &::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #8b5cf6;
+    border: none;
     cursor: pointer;
     box-shadow: 0 0 6px rgba(139, 92, 246, 0.5);
   }
@@ -131,6 +155,7 @@ const VoicePlayer: React.FC<VoicePlayerProps> = ({ id, src, currentlyPlayingId, 
   const [isMuted, setIsMuted] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const isSeekingRef = useRef(false);
   const sliderId = useRef(`slider-${Math.random().toString(36).substr(2, 9)}`);
 
   const updateSliderPercentage = useCallback((current: number, max: number) => {
@@ -157,6 +182,7 @@ const VoicePlayer: React.FC<VoicePlayerProps> = ({ id, src, currentlyPlayingId, 
       }
     };
     const onTimeUpdate = () => {
+      if (isSeekingRef.current) return;
       setCurrentTime(audio.currentTime);
       const d = isFinite(audio.duration) ? audio.duration : duration;
       updateSliderPercentage(audio.currentTime, d || 1);
@@ -203,13 +229,16 @@ const VoicePlayer: React.FC<VoicePlayerProps> = ({ id, src, currentlyPlayingId, 
     }
   };
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const seekTo = (value: number) => {
     const audio = audioRef.current;
     if (!audio) return;
-    const val = parseFloat(e.target.value);
-    audio.currentTime = val;
-    setCurrentTime(val);
-    updateSliderPercentage(val, duration);
+    audio.currentTime = value;
+    setCurrentTime(value);
+    updateSliderPercentage(value, duration);
+  };
+
+  const handleSeek = (e: React.FormEvent<HTMLInputElement> | React.ChangeEvent<HTMLInputElement>) => {
+    seekTo(parseFloat(e.currentTarget.value));
   };
 
   const toggleMute = () => {
@@ -243,7 +272,18 @@ const VoicePlayer: React.FC<VoicePlayerProps> = ({ id, src, currentlyPlayingId, 
             max={isFinite(duration) ? duration : 0}
             step={0.05}
             value={currentTime}
+            onInput={handleSeek}
             onChange={handleSeek}
+            onPointerDown={() => { isSeekingRef.current = true; }}
+            onPointerUp={(event) => {
+              seekTo(parseFloat((event.currentTarget as HTMLInputElement).value));
+              isSeekingRef.current = false;
+            }}
+            onTouchStart={() => { isSeekingRef.current = true; }}
+            onTouchEnd={(event) => {
+              seekTo(parseFloat((event.currentTarget as HTMLInputElement).value));
+              isSeekingRef.current = false;
+            }}
             aria-label="Seek track"
           />
           <TimeLabel>{isFinite(duration) && duration > 0 ? formatTime(duration) : '--:--'}</TimeLabel>
