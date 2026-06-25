@@ -31,6 +31,7 @@ export const BACKTEST_ENTRIES_KEY = 'panditfxBacktestEntries';
 export const TRADING_PNL_KEY = 'tradingPnL';
 export const APP_THEME_KEY = 'appTheme';
 export const JOURNAL_LAYOUT_KEY = 'journalLayout';
+export const JOURNAL_WORKSPACE_MODE_KEY = 'journalWorkspaceMode';
 export const VIEW_MODE_KEY = 'viewMode';
 
 export default { getJSON, setJSON };

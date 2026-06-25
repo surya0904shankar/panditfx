@@ -21,7 +21,7 @@ import {
     DragOverlayTitle,
     DragOverlayDescription
 } from './page.styles';
-import { getJSON, setJSON, TRADING_JOURNAL_KEY, APP_THEME_KEY, VIEW_MODE_KEY } from '../lib/utils/storage';
+import { getJSON, setJSON, TRADING_JOURNAL_KEY, APP_THEME_KEY, VIEW_MODE_KEY, JOURNAL_WORKSPACE_MODE_KEY } from '../lib/utils/storage';
 import { createObjectURL, revokeObjectURL, getImageUrlFromDB } from '../lib/utils/imageUtils';
 
 export default function Home() {
@@ -32,7 +32,12 @@ export default function Home() {
         const savedViewMode = getJSON<ViewMode>(VIEW_MODE_KEY);
         return savedViewMode === 'table' || savedViewMode === 'post' ? savedViewMode : 'table';
     });
-    const [journalWorkspaceMode, setJournalWorkspaceMode] = useState<JournalWorkspaceMode>('journal');
+    const [journalWorkspaceMode, setJournalWorkspaceMode] = useState<JournalWorkspaceMode>(() => {
+        if (typeof window === 'undefined') return 'journal';
+
+        const savedWorkspaceMode = getJSON<JournalWorkspaceMode>(JOURNAL_WORKSPACE_MODE_KEY);
+        return savedWorkspaceMode === 'journal' || savedWorkspaceMode === 'backtest' ? savedWorkspaceMode : 'journal';
+    });
     const [showDialog, setShowDialog] = useState(false);
     const [editingTradeId, setEditingTradeId] = useState<string | null>(null);
     const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
@@ -123,6 +128,9 @@ export default function Home() {
 
         const savedViewMode = getJSON<ViewMode>(VIEW_MODE_KEY);
         if (savedViewMode === 'table' || savedViewMode === 'post') setViewMode(savedViewMode);
+
+        const savedWorkspaceMode = getJSON<JournalWorkspaceMode>(JOURNAL_WORKSPACE_MODE_KEY);
+        if (savedWorkspaceMode === 'journal' || savedWorkspaceMode === 'backtest') setJournalWorkspaceMode(savedWorkspaceMode);
     };
 
     useEffect(() => {
@@ -164,6 +172,12 @@ export default function Home() {
             setJSON(VIEW_MODE_KEY, viewMode);
         }
     }, [viewMode, mounted]);
+
+    useEffect(() => {
+        if (mounted) {
+            setJSON(JOURNAL_WORKSPACE_MODE_KEY, journalWorkspaceMode);
+        }
+    }, [journalWorkspaceMode, mounted]);
 
 
     useEffect(() => {
