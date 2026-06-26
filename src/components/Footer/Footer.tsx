@@ -25,8 +25,6 @@ const Footer: React.FC = () => {
                     </SocialIconLink>
                 
                        
-
-                    
                     <SocialIconLink href="/instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                         <Instagram size={16} />
                     </SocialIconLink>
@@ -36,15 +34,17 @@ const Footer: React.FC = () => {
                     
                 </SocialLinks>
 
+                
+                <FooterQuote>
+                    If you followed your edge, it was the right trade—even if it ended in a loss.
+                </FooterQuote>
                 <FooterText>
                     Trading Journal &copy; {new Date().getFullYear()}
                 </FooterText>
-                <FooterQuote>
-                    The goal of a successful trader is to make the best trades. Money is secondary.
-                </FooterQuote>
             </FooterContent>
         </FooterContainer>
     );
 };
 
 export default Footer;
+

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Save, Upload, TrendingUp, TrendingDown, Calendar as CalendarIcon, X } from 'lucide-react';
+import { Save, Upload,Check,TriangleAlert, Calendar as CalendarIcon, X } from 'lucide-react';
 import VoiceReflection from '../VoiceReflection/VoiceReflection';
 import {
     DialogOverlay,
@@ -184,16 +184,16 @@ const TradeDialog: React.FC<TradeDialogProps> = ({
                                 $active={formData.status === 'win'}
                                 onClick={() => handleInputChange('status', 'win')}
                             >
-                                <TrendingUp size={20} color="#22C55E" />
-                                Win
+                                <Check size={20} color="#22C55E" />
+                                Rules Followed
                             </StatusButton>
                             <StatusButton
                                 type="button"
                                 $active={formData.status === 'loss'}
                                 onClick={() => handleInputChange('status', 'loss')}
                             >
-                                <TrendingDown size={20} color="#EF4444" />
-                                Loss
+                                <TriangleAlert size={20} color="#EF4444" />
+                                Rules Not Followed
                             </StatusButton>
                             <StatusButton
                                 type="button"

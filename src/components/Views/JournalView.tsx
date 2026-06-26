@@ -125,8 +125,8 @@ const JournalView: React.FC<JournalViewProps> = ({
                                     <StatusIndicator status={trade.status}>
                                         <div className="status-dot" />
                                         <span className="status-text">
-                                            {trade.status === 'win' ? 'Profitable Trade' :
-                                                trade.status === 'loss' ? 'Learning Experience' : 'No Trade'}
+                                            {trade.status === 'win' ? 'Rules Followed' :
+                                                trade.status === 'loss' ? 'Rules Not Followed' : 'No Trade'}
                                         </span>
                                     </StatusIndicator>
 
