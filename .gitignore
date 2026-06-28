@@ -29,3 +29,5 @@ out
 
 # cache
 node_modules
+
+*.env.local.example

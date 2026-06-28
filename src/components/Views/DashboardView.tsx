@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { X, Calendar, Zap } from 'lucide-react'; // removed CheckCircle2, AlertTriangle
+import { X, Calendar, Zap,Check,TriangleAlert } from 'lucide-react'; // removed CheckCircle2, AlertTriangle
 
 // ---------- Theme & Animations ----------
 const fadeIn = keyframes`
@@ -286,7 +286,7 @@ const Bubble = styled.div<{ status?: string }>`
   
   background: ${props => {
     switch (props.status) {
-      case 'win': return 'rgba(34, 197, 94, 0.15)';
+      case 'win': return 'rgba(0, 255, 170, 0.2)';
       case 'loss': return 'rgba(239, 68, 68, 0.15)';
       default: return 'rgba(255, 255, 255, 0.03)';
     }
@@ -448,7 +448,7 @@ const DashboardView: React.FC = () => {
                     onMouseLeave={handleBubbleLeave}
                   >
                     <Bubble status={trade.status}>
-                      {trade.status === 'win' ? 'W' : 'L'}
+                      {trade.status === 'win' ? <Check size={16} /> : <TriangleAlert size={16} />}
                     </Bubble>
                   </BubbleWrapper>
                 ))}
