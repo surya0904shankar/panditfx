@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { X, Calendar, Zap,Check,TriangleAlert } from 'lucide-react'; // removed CheckCircle2, AlertTriangle
+import { X, Calendar, Zap, Check, TriangleAlert } from 'lucide-react';
 
 // ---------- Theme & Animations ----------
 const fadeIn = keyframes`
@@ -237,7 +237,6 @@ const TableRow = styled.div`
   }
 `;
 
-// --- SIMPLE DATE CELL (no glass, no stats) ---
 const DateCell = styled.div`
   font-weight: 600;
   color: ${theme.colors.text.primary};
@@ -331,6 +330,15 @@ const TradeCount = styled.div`
   }
 `;
 
+// ---------- Types ----------
+interface JournalEntry {
+  id: string;
+  date: string;
+  status: 'win' | 'loss' | 'none';
+  notes: string;
+  createdAt: number;
+}
+
 // ---------- DashboardView ----------
 const DashboardView: React.FC = () => {
   const [showExtensionBanner, setShowExtensionBanner] = useState(true);
@@ -339,41 +347,26 @@ const DashboardView: React.FC = () => {
     setShowExtensionBanner(false);
   };
 
-  // ----- DEMO DATA -----
-  const today = new Date();
-  const recentDates: string[] = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    recentDates.push(d.toISOString().split('T')[0]);
-  }
+  // Read from localStorage
+  const journal: JournalEntry[] = JSON.parse(
+    localStorage.getItem('tradingJournal') || '[]'
+  );
 
-  const allTrades = [
-    { id: 1, date: recentDates[0], status: 'win' },
-    { id: 2, date: recentDates[0], status: 'win' },
-    { id: 3, date: recentDates[0], status: 'loss' },
-    { id: 4, date: recentDates[1], status: 'win' },
-    { id: 5, date: recentDates[1], status: 'loss' },
-    { id: 6, date: recentDates[1], status: 'loss' },
-    { id: 7, date: recentDates[2], status: 'win' },
-    { id: 8, date: recentDates[2], status: 'win' },
-    { id: 9, date: recentDates[2], status: 'win' },
-    { id: 10, date: recentDates[2], status: 'win' },
-    { id: 11, date: recentDates[3], status: 'loss' },
-    { id: 12, date: recentDates[3], status: 'win' },
-    { id: 13, date: recentDates[4], status: 'win' },
-    { id: 14, date: recentDates[4], status: 'win' },
-    { id: 15, date: recentDates[4], status: 'win' },
-    { id: 16, date: recentDates[5], status: 'loss' },
-    { id: 17, date: recentDates[5], status: 'loss' },
-    { id: 18, date: recentDates[6], status: 'win' },
-  ];
+  // Group by date
+  const tradesByDate: { [date: string]: JournalEntry[] } = {};
+  journal.forEach((entry) => {
+    if (!tradesByDate[entry.date]) {
+      tradesByDate[entry.date] = [];
+    }
+    tradesByDate[entry.date].push(entry);
+  });
 
-  const getTradesForDate = (date: string) => {
-    return allTrades.filter(t => t.date === date);
-  };
+  // Get sorted dates (descending)
+  const sortedDates = Object.keys(tradesByDate).sort(
+    (a, b) => new Date(b).getTime() - new Date(a).getTime()
+  );
 
-  const handleBubbleHover = (trade: any, e: React.MouseEvent) => {
+  const handleBubbleHover = (trade: JournalEntry, e: React.MouseEvent) => {
     console.log('Hover:', trade);
   };
 
@@ -420,21 +413,22 @@ const DashboardView: React.FC = () => {
           </ExtensionDownloadLink>
         </ExtensionBanner>
       )}
-      
 
       <Table>
-        {recentDates.map((date) => {
+        {sortedDates.map((date) => {
           const dateObj = new Date(date);
           const day = dateObj.getDate();
           const month = dateObj.toLocaleString('default', { month: 'short' });
           const isToday = date === new Date().toISOString().split('T')[0];
 
-          const dateTrades = getTradesForDate(date);
-          const emptySlots = 10 - dateTrades.length;
+          // Sort trades by createdAt (ascending)
+          const dateTrades = [...tradesByDate[date]].sort(
+            (a, b) => a.createdAt - b.createdAt
+          );
+          const emptySlots = Math.max(0, 10 - dateTrades.length);
 
           return (
             <TableRow key={date}>
-              {/* SIMPLE DATE: just day + month, with Today icon */}
               <DateCell>
                 {isToday ? <Zap size={18} color="#00d4ff" /> : <Calendar size={18} />}
                 {day} {month}
@@ -448,7 +442,9 @@ const DashboardView: React.FC = () => {
                     onMouseLeave={handleBubbleLeave}
                   >
                     <Bubble status={trade.status}>
-                      {trade.status === 'win' ? <Check size={16} /> : <TriangleAlert size={16} />}
+                      {trade.status === 'win' && <Check size={16} />}
+                      {trade.status === 'loss' && <TriangleAlert size={16} />}
+                      {/* status === 'none' renders nothing -> empty gray bubble */}
                     </Bubble>
                   </BubbleWrapper>
                 ))}
@@ -457,9 +453,7 @@ const DashboardView: React.FC = () => {
                 ))}
               </BubblesContainer>
 
-              <TradeCount>
-                {dateTrades.length}/10
-              </TradeCount>
+              <TradeCount>{dateTrades.length}/10</TradeCount>
             </TableRow>
           );
         })}
