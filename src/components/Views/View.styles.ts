@@ -247,7 +247,7 @@ export const JournalPostsContainer = styled(PostsContainer)<{ $layout: 'list' | 
 
 export const PostCard = styled.div`
   background: rgba(18, 18, 18, 0.6);
-  border-radius: ${theme.radius.xl};
+  border-radius: ${theme.radius.lg};
   padding: 0;
   border: 1px solid ${theme.colors.border};
   transition: all 0.3s ease;
@@ -266,7 +266,7 @@ export const PostHeader = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
+  padding: 16px 24px;
   border-bottom: 1px solid ${theme.colors.border};
   background: rgba(255, 255, 255, 0.02);
 `;
@@ -302,8 +302,8 @@ export const StatusIndicator = styled.div<{ status: 'win' | 'loss' | 'none' }>`
 export const PostContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 24px;
+  
+  padding: 0px;
   
   @media (max-width: 768px) {
     padding: 16px;
@@ -313,10 +313,10 @@ export const PostContent = styled.div`
 
 export const ImageSection = styled.div`
   position: relative;
-  border-radius: ${theme.radius.lg};
+  // border-radius: ${theme.radius.lg};
   overflow: hidden;
   cursor: pointer;
-  border: 1px solid ${theme.colors.border};
+  // border: 1px solid ${theme.colors.border};
   transition: border-color 0.2s ease;
   width: 100%;
   
@@ -345,7 +345,8 @@ export const ImageOverlay = styled.div`
 `;
 
 export const NotesSection = styled.div<{ $hasImage: boolean }>`
-  margin-top: 4px;
+  
+      padding: 24px;
   ${props => !props.$hasImage && `
     margin-top: 0;
   `}
@@ -1044,3 +1045,5 @@ export const ComparisonMobileActions = styled.div`
   justify-content: flex-end;
   margin-top: 12px;
 `;
+
+

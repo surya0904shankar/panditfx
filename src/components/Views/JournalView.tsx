@@ -133,7 +133,7 @@ const JournalView: React.FC<JournalViewProps> = ({
                                     <PostActions>
                                         <PostEditButton onClick={() => onEditTrade(trade.id)}>
                                             <Pencil size={16} />
-                                            Edit
+                                            
                                         </PostEditButton>
 
                                         <PostDeleteButton onClick={() =>{
@@ -148,7 +148,7 @@ const JournalView: React.FC<JournalViewProps> = ({
                                             
                                             >
                                             <Trash2 size={16} />
-                                            Delete
+                                            
                                         </PostDeleteButton>
                                     </PostActions>
                                 </PostHeader>
