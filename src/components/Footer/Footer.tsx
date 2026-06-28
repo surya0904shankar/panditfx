@@ -1,40 +1,37 @@
 import React from 'react';
-import { Twitter, Github, Linkedin, Instagram, Youtube } from 'lucide-react';
+import { Github } from 'lucide-react';
 import {
     FooterContainer,
     FooterContent,
     FooterText,
     FooterQuote,
-    SocialLinks,
-    SocialIconLink,
 } from './Footer.styles';
-
 
 const Footer: React.FC = () => {
     return (
         <FooterContainer>
             <FooterContent>
-                <SocialLinks>
-                    <SocialIconLink href="/twitter" target="_blank" rel="noopener noreferrer" aria-label="Twitter">
-                        <Twitter size={16} />
-                    </SocialIconLink>
-                    <SocialIconLink href="/telegram" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
-                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-                            <path d="M22 4L2 12L10 14L14 22L22 4Z" fill="currentColor" />
-                        </svg>
-                    </SocialIconLink>
-                
-                       
-                    <SocialIconLink href="/instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-                        <Instagram size={16} />
-                    </SocialIconLink>
-                    <SocialIconLink href="/youtube" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
-                        <Youtube size={16} />
-                    </SocialIconLink>
-                    
-                </SocialLinks>
-
-                
+                <a
+                    href="https://github.com/Ayushpanditmoto/panditfx"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        color: 'rgba(255,255,255,0.5)',
+                        textDecoration: 'none',
+                        padding: '8px 16px',
+                        borderRadius: '20px',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        transition: 'all 0.2s ease',
+                        marginBottom: '8px',
+                    }}
+                    className="github-link"
+                >
+                    <Github size={16} />
+                    <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>GitHub</span>
+                </a>
                 <FooterQuote>
                     If you followed your edge, it was the right trade—even if it ended in a loss.
                 </FooterQuote>
@@ -47,4 +44,3 @@ const Footer: React.FC = () => {
 };
 
 export default Footer;
-
