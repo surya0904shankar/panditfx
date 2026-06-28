@@ -365,6 +365,10 @@ const DashboardView: React.FC = () => {
   const sortedDates = Object.keys(tradesByDate).sort(
     (a, b) => new Date(b).getTime() - new Date(a).getTime()
   );
+  // Compute summary stats
+const totalRulesFollowed = journal.filter(t => t.status === 'win').length;
+const totalRulesNotFollowed = journal.filter(t => t.status === 'loss').length;
+const totalNoTrade = journal.filter(t => t.status === 'none').length;
 
   const handleBubbleHover = (trade: JournalEntry, e: React.MouseEvent) => {
     console.log('Hover:', trade);
@@ -376,6 +380,31 @@ const DashboardView: React.FC = () => {
 
   return (
     <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+    {journal.length > 0 && (
+        <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: '140px', background: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: '16px', padding: '20px 24px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <Check size={22} color="#22C55E" />
+            <div>
+              <div style={{ fontSize: '1.6rem', fontWeight: '700', color: '#22C55E' }}>{totalRulesFollowed}</div>
+              <div style={{ fontSize: '0.78rem', color: '#A1A1AA', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Rules Followed</div>
+            </div>
+          </div>
+          <div style={{ flex: 1, minWidth: '140px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '16px', padding: '20px 24px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <TriangleAlert size={22} color="#EF4444" />
+            <div>
+              <div style={{ fontSize: '1.6rem', fontWeight: '700', color: '#EF4444' }}>{totalRulesNotFollowed}</div>
+              <div style={{ fontSize: '0.78rem', color: '#A1A1AA', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Rules Not Followed</div>
+            </div>
+          </div>
+          <div style={{ flex: 1, minWidth: '140px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '16px', padding: '20px 24px', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <Calendar size={22} color="#A1A1AA" />
+            <div>
+              <div style={{ fontSize: '1.6rem', fontWeight: '700', color: '#A1A1AA' }}>{totalNoTrade}</div>
+              <div style={{ fontSize: '0.78rem', color: '#A1A1AA', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.05em' }}>No Trade</div>
+            </div>
+          </div>
+        </div>
+      )}
       {showExtensionBanner && (
         <ExtensionBanner>
           <ExtensionCloseButton
