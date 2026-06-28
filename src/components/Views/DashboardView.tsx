@@ -382,7 +382,7 @@ const DashboardView: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto' }}>
+    <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
       {showExtensionBanner && (
         <ExtensionBanner>
           <ExtensionCloseButton
