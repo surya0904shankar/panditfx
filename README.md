@@ -122,13 +122,30 @@ Because consistency creates profitability.
 
 ## Screenshots
 
-### Trading Journal
+### 📓 Trading Journal
+> Your daily trade log — clean, minimal, and fast.
 
-<img src="./screenshots/journal.png" width="900">
+![Trading Journal](screenshots/journal.png)
 
-### Backtesting
+### ✍️ Add Journal Entry
+> Log trade status, chart screenshot, notes, and voice reflection.
 
-<img src="./screenshots/backtest.png" width="900">
+![Add Journal Entry](screenshots/journal-entry.png)
+
+### 📊 Backtesting Dashboard
+> Track Total Trades, Wins, Losses, Win Rate, Total RR, and Average RR per strategy.
+
+![Backtesting Dashboard](screenshots/backtest.png)
+
+### 🧪 Add Backtest Entry
+> Fill in your custom strategy fields — HTF Bias, Liquidity Sweep, EMA Trend, RR, and more.
+
+![Add Backtest Entry](screenshots/backtest-entry.png)
+
+### ⚙️ Settings
+> Choose your accent color theme and backup/restore all your data as a ZIP.
+
+![Settings](screenshots/settings.png)
 
 ---
 
